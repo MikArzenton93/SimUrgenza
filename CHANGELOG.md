@@ -1,0 +1,39 @@
+# Changelog
+
+Tutte le modifiche rilevanti di SimUrgenza sono documentate in questo file.
+
+## [1.0.0] - 2026-12-27
+
+Prima versione documentata di SimUrgenza, applicazione web per simulazioni di medicina d'emergenza-urgenza condotte dal docente.
+
+### Aggiunto
+
+- Generazione di casi clinici realistici e interattivi, con evoluzione guidata dalle decisioni dei simulanti.
+- Creazione manuale dei casi e modifica di presentazione, anamnesi ed esame obiettivo XABCDE, anche per i casi generati.
+- Pannello docente con azioni in testo libero, opzioni rapide e checklist per condurre la simulazione.
+- Schermata dedicata ai simulanti, accessibile tramite link o codice sessione senza account, con visualizzazione limitata alle informazioni rivelate.
+- Monitor in stile monitor-defibrillatore con parametri vitali, frequenza respiratoria, etCO₂ e tracce ECG, pletismografica e capnografica coerenti con lo stato del caso.
+- Risultati di laboratorio ed emogas modificabili, con schede separate per i simulanti, ordine clinico dei referti e modelli opzionali per funzione epatica e coagulazione.
+- Materiale pronto per ECG, emogas, RX, ecografia, TC e laboratorio quando gli esami vengono richiesti durante la simulazione.
+- Modelli di laboratorio, emogas arterioso, RX torace ed ecografia polmonare nella norma, nascosti finché il docente non li mostra e senza sostituzione automatica degli esami già presenti.
+- Immagini cliniche con fonte e attribuzione, ricerca live di ecografie su The POCUS Atlas e raccolta di suoni del paziente con autore, licenza e pagina di origine.
+- Debriefing con obiettivi, azioni critiche, condotta attesa e riferimenti alle linee guida ACEP, ESC e AHA; per gli scenari preospedalieri anche PHTLS, ITLS, AMLS ed ERC.
+- Salvataggio privato dei casi con accesso facoltativo tramite Google o Lovable, per ritrovarli su altri dispositivi.
+- Libreria pubblica con dieci casi di esempio importati dai documenti condivisi: avvio diretto o adattamento di una copia, con originali non modificabili dai visitatori.
+- Documentazione del progetto in inglese e italiano, con descrizione delle cartelle del codice.
+
+### Sicurezza
+
+- Le sessioni scadono 24 ore dopo l'ultima modifica e non possono più essere lette o cambiate.
+- Le modifiche alle sessioni e il caricamento dei suoni richiedono le credenziali del docente che ha creato la sessione.
+- I suoni caricati sono limitati a file audio di massimo 15 MB.
+- I nuovi link ai suoni caricati durano al massimo 12 ore e comunque non oltre la scadenza della sessione.
+- La pulizia delle sessioni scadute è eseguita da un'operazione pianificata autenticata.
+
+### Limiti d'uso
+
+- SimUrgenza è destinata alla didattica e non è uno strumento di supporto decisionale clinico.
+- I contenuti generati automaticamente e gli scenari importati devono essere verificati dal docente prima dell'uso.
+- I modelli di laboratorio ed emogas nella norma contengono valori esemplificativi per adulti; l'emogas presuppone un prelievo arterioso in aria ambiente al livello del mare.
+- Il modello di ecografia polmonare normale è in M-mode e non rappresenta una FAST completa.
+- Usare soltanto pazienti fittizi, senza dati identificativi o registrazioni di pazienti reali.
