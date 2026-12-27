@@ -15,6 +15,7 @@ const vitals: Vitals = {
   diastolic: 50,
   spo2: 91,
   respiratoryRate: 28,
+  etco2: 32,
   temperature: 38.9,
   gcs: 14,
   rhythm: "Tachicardia sinusale",
@@ -138,6 +139,13 @@ describe("ciò che vedono i simulanti", () => {
   it("mostra solo i parametri vitali resi visibili", () => {
     const view = buildTraineeView(state({ visibleVitals: ["pressure", "spo2"] }));
     expect(view.vitals).toEqual({ systolic: 85, diastolic: 50, spo2: 91 });
+  });
+
+  it("mostra FR ed etCO₂ solo quando il docente li rende visibili", () => {
+    expect(buildTraineeView(state()).vitals).toEqual({});
+    const view = buildTraineeView(state({ visibleVitals: ["respiratoryRate", "etco2"] }));
+    expect(view.vitals).toEqual({ respiratoryRate: 28, etco2: 32 });
+    expect(traineeViewSchema.safeParse(view).success).toBe(true);
   });
 
   it("mostra il debriefing solo quando il docente lo condivide", () => {

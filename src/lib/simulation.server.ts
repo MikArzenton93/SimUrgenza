@@ -140,7 +140,7 @@ Regole:
 - "bloodGasResults" elenca i valori dell'emogas (pH, PaO₂, PaCO₂, HCO₃⁻, lattati, BE, con unità) solo se l'emogas è clinicamente pertinente al caso; altrimenti lista vuota. Non ripetere questi valori in "laboratoryResults".
 - "imagingSuggestions" elenca da 2 a 5 immagini diagnostiche che il docente potrà mostrare ai simulanti quando richiedono l'esame (ECG, RX, ecografia, TC): "description" dice in italiano cosa dovrebbe mostrare l'immagine in questo caso, "searchTerm" è un termine di ricerca breve IN INGLESE adatto a trovarla su Life in the Fast Lane (ECG) o Radiopaedia (imaging), es. "inferior STEMI", "tension pneumothorax". "sourceUrl" è l'URL https di una pagina LITFL reale e pertinente, se la conosci; altrimenti usa una stringa vuota. Non inventare URL. Riservato al docente.
 - "objectives", "idealCourse" e "criticalActions" sono riservati al docente: obiettivi didattici, condotta ideale sintetica e azioni critiche attese.
-- I parametri vitali iniziali devono riflettere la gravità del quadro; "rhythm" descrive il ritmo al monitor.
+- I parametri vitali iniziali devono riflettere la gravità del quadro; "rhythm" descrive il ritmo al monitor. "respiratoryRate" è la frequenza respiratoria (FR) in atti/min e "etco2" è la CO₂ teleespiratoria in mmHg: fornisci sempre entrambi, con valori coerenti con ventilazione e perfusione; il docente deciderà se mostrarli.
 - Pazienti adulti.
 - Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
 - "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${GUIDELINES}`;
@@ -180,7 +180,7 @@ Regole:
 - "narrative": descrivi in 2-6 frasi ciò che i simulanti osservano dopo l'azione (reperti, risposta del paziente, comunicazioni del personale). Non rivelare la diagnosi se non confermata dai reperti.
 - "findings": elenca SOLO i risultati degli esami o rivalutazioni richiesti nell'azione, con valori realistici e coerenti; se nessun esame è richiesto, restituisci un array vuoto.
 - "minutesElapsed": tempo simulato trascorso in questo turno (1-15 minuti), coerente con l'azione.
-- "vitals": parametri aggiornati e coerenti con l'evoluzione, incluso "rhythm".
+- "vitals": parametri aggiornati e coerenti con l'evoluzione, inclusi "rhythm", "respiratoryRate" (FR, atti/min) ed "etco2" (CO₂ teleespiratoria, mmHg).
 - "condition": "miglioramento", "stabile", "peggioramento" o "critico" rispetto al turno precedente.
 - Se l'azione non è una decisione clinica (es. una domanda), rispondi in modo utile e fai trascorrere pochi minuti.
 - "caseConcluded": true solo quando il caso è ragionevolmente concluso (diagnosi e trattamento impostati, paziente stabilizzato con destinazione decisa, oppure decesso). In quel caso "conclusionReason" spiega l'esito in 1-2 frasi, altrimenti è una stringa vuota.

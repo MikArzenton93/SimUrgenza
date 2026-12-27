@@ -14,6 +14,7 @@ const ROWS: { field: VitalField; label: string; unit: string; keys: NumericKey[]
   { field: "pressure", label: "PA", unit: "mmHg", keys: ["systolic", "diastolic"] },
   { field: "spo2", label: "SpO2", unit: "%", keys: ["spo2"] },
   { field: "respiratoryRate", label: "FR", unit: "atti/min", keys: ["respiratoryRate"] },
+  { field: "etco2", label: "etCO₂", unit: "mmHg", keys: ["etco2"] },
   { field: "gcs", label: "GCS", unit: "/15", keys: ["gcs"] },
   { field: "temperature", label: "Temp", unit: "°C", keys: ["temperature"] },
 ];
@@ -24,6 +25,7 @@ const KEY_LABEL: Record<NumericKey, string> = {
   diastolic: "Pressione diastolica",
   spo2: "Saturazione",
   respiratoryRate: "Frequenza respiratoria",
+  etco2: "CO₂ teleespiratoria (etCO₂)",
   gcs: "Glasgow Coma Scale",
   temperature: "Temperatura",
 };

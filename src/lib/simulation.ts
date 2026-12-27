@@ -52,6 +52,7 @@ export const vitalsSchema = z.object({
   diastolic: z.number(),
   spo2: z.number(),
   respiratoryRate: z.number(),
+  etco2: z.number(),
   temperature: z.number(),
   gcs: z.number(),
   rhythm: z.string(),
@@ -83,8 +84,14 @@ export const clinicalCaseSchema = z.object({
 });
 
 // I casi già aperti possono contenere la dicitura precedente.
+// I casi aperti prima dell'introduzione dell'etCO₂ restano utilizzabili.
+const vitalsInputSchema = vitalsSchema.extend({
+  etco2: z.number().optional(),
+});
+
 const clinicalCaseInputSchema = clinicalCaseSchema.extend({
   patientSex: z.string().transform(formatPatientSex),
+  vitals: vitalsInputSchema,
   laboratoryResults: z.array(z.string()).default([]),
   bloodGasResults: z.array(z.string()).default([]),
 });
@@ -128,7 +135,7 @@ export const debriefSchema = z.object({
 
 export const advanceInputSchema = z.object({
   clinicalCase: clinicalCaseInputSchema,
-  vitals: vitalsSchema,
+  vitals: vitalsInputSchema,
   history: z.array(turnHistorySchema).max(60),
   action: z.string().min(1).max(2000),
   totalMinutes: z.number(),
@@ -160,6 +167,7 @@ export type VitalKey =
   | "systolic"
   | "spo2"
   | "respiratoryRate"
+  | "etco2"
   | "gcs"
   | "temperature";
 export type VitalStatus = "normal" | "warning" | "critical";
@@ -176,6 +184,7 @@ const vitalRules: Record<VitalKey, VitalRule> = {
   systolic: { criticalLow: 80, warningLow: 90, warningHigh: 180, criticalHigh: 220 },
   spo2: { criticalLow: 88, warningLow: 94 },
   respiratoryRate: { criticalLow: 8, warningLow: 12, warningHigh: 24, criticalHigh: 36 },
+  etco2: { criticalLow: 20, warningLow: 35, warningHigh: 45, criticalHigh: 60 },
   gcs: { criticalLow: 9, warningLow: 13 },
   temperature: { criticalLow: 34, warningLow: 36, warningHigh: 38, criticalHigh: 40 },
 };

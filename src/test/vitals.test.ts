@@ -32,6 +32,14 @@ describe("classifyVital", () => {
     expect(classifyVital("respiratoryRate", 40)).toBe("critical");
   });
 
+  it("classifica la CO₂ teleespiratoria", () => {
+    expect(classifyVital("etco2", 15)).toBe("critical");
+    expect(classifyVital("etco2", 30)).toBe("warning");
+    expect(classifyVital("etco2", 40)).toBe("normal");
+    expect(classifyVital("etco2", 50)).toBe("warning");
+    expect(classifyVital("etco2", 65)).toBe("critical");
+  });
+
   it("classifica il Glasgow Coma Scale", () => {
     expect(classifyVital("gcs", 7)).toBe("critical");
     expect(classifyVital("gcs", 12)).toBe("warning");

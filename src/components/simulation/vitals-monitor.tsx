@@ -29,6 +29,7 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
       unit: "atti/min",
       raw: vitals.respiratoryRate,
     },
+    { key: "etco2", label: "etCO₂", value: round(vitals.etco2), unit: "mmHg", raw: vitals.etco2 },
     { key: "gcs", label: "GCS", value: round(vitals.gcs), unit: "/15", raw: vitals.gcs },
     {
       key: "temperature",

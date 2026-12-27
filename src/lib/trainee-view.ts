@@ -16,6 +16,7 @@ export const VITAL_FIELDS = [
   "pressure",
   "spo2",
   "respiratoryRate",
+  "etco2",
   "gcs",
   "temperature",
   "rhythm",
@@ -204,6 +205,7 @@ export function buildTraineeView(state: SessionState): TraineeView {
   }
   if (visible.has("spo2")) vitals.spo2 = state.vitals.spo2;
   if (visible.has("respiratoryRate")) vitals.respiratoryRate = state.vitals.respiratoryRate;
+  if (visible.has("etco2") && state.vitals.etco2 !== undefined) vitals.etco2 = state.vitals.etco2;
   if (visible.has("gcs")) vitals.gcs = state.vitals.gcs;
   if (visible.has("temperature")) vitals.temperature = state.vitals.temperature;
   if (visible.has("rhythm")) vitals.rhythm = state.vitals.rhythm;
