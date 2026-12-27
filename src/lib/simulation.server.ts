@@ -5,7 +5,6 @@ import {
   clinicalCaseSchema,
   turnResultSchema,
   debriefSchema,
-  hintSchema,
   type ApiResult,
   type ClinicalCase,
   type TurnResult,
@@ -13,7 +12,6 @@ import {
   type StartInput,
   type AdvanceInput,
   type DebriefInput,
-  type HintInput,
 } from "./simulation";
 
 const MODEL = "openai/gpt-6-astra" as const;
@@ -104,6 +102,7 @@ Regole:
 - Il caso deve essere fisiologicamente coerente: parametri vitali, anamnesi e reperti devono essere compatibili tra loro e con il quadro clinico scelto.
 - "presentation" descrive in 3-6 frasi ciò che i simulanti osservano all'arrivo del paziente (aspetto, sintomi riferiti, primi reperti): NON rivelare la diagnosi.
 - "resources" elenca esami e risorse disponibili nello scenario (es. ECG 12 derivazioni, emogas arterioso, RX torace, ecografia bedside, TAC, esami di laboratorio, presidi per vie aeree).
+- "imagingSuggestions" elenca da 2 a 5 immagini diagnostiche che il docente potrà mostrare ai simulanti quando richiedono l'esame (ECG, RX, ecografia, TC): "description" dice in italiano cosa dovrebbe mostrare l'immagine in questo caso, "searchTerm" è un termine di ricerca breve IN INGLESE adatto a trovarla su Life in the Fast Lane (ECG) o Radiopaedia (imaging), es. "inferior STEMI", "tension pneumothorax". Riservato al docente.
 - "objectives", "idealCourse" e "criticalActions" sono riservati al docente: obiettivi didattici, condotta ideale sintetica e azioni critiche attese.
 - I parametri vitali iniziali devono riflettere la gravità del quadro; "rhythm" descrive il ritmo al monitor.
 - Pazienti adulti. ${GUIDELINES}`;
@@ -198,28 +197,6 @@ Regole:
       schema: debriefSchema,
     });
     return { ok: true, data: result };
-  } catch (err) {
-    return { ok: false, error: friendlyError(err) };
-  }
-}
-
-export async function generateHint(data: HintInput): Promise<ApiResult<string>> {
-  const instructions = `Sei un docente di medicina d'emergenza-urgenza. Dai un suggerimento didattico di 2-3 frasi per aiutare lo specializzando a ragionare sul prossimo passo della simulazione, senza rivelare la diagnosi né la condotta completa. In italiano, tono collegiale.`;
-
-  const input = JSON.stringify({
-    caso: data.clinicalCase,
-    parametriAttuali: data.vitals,
-    cronologia: data.history.slice(-10),
-  });
-
-  try {
-    const result = await generateStructured({
-      name: "simulation_hint",
-      instructions,
-      input,
-      schema: hintSchema,
-    });
-    return { ok: true, data: result.hint };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }

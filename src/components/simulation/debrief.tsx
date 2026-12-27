@@ -2,13 +2,15 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Eye,
+  EyeOff,
   GraduationCap,
   Lightbulb,
   RotateCcw,
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { ClinicalCase, Debrief } from "@/lib/simulation";
+import type { Debrief } from "@/lib/simulation";
 
 function ListSection({
   icon,
@@ -45,14 +47,17 @@ function ListSection({
 
 export function DebriefView({
   debrief,
-  caseData,
+  title,
+  idealCourse,
   totalMinutes,
-  onRestart,
+  instructor,
 }: {
   debrief: Debrief;
-  caseData: ClinicalCase;
+  title: string;
+  idealCourse: string[];
   totalMinutes: number;
-  onRestart: () => void;
+  /** Comandi del docente; assenti sullo schermo dei simulanti. */
+  instructor?: { shared: boolean; onShare: (shared: boolean) => void; onRestart: () => void };
 }) {
   const roundedScore = Math.round(debrief.score * 10) / 10;
   return (
@@ -63,7 +68,7 @@ export function DebriefView({
             <GraduationCap className="h-5 w-5" aria-hidden />
             Debriefing
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">{caseData.title}</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Durata della simulazione: {totalMinutes} minuti
           </p>
@@ -110,14 +115,31 @@ export function DebriefView({
           <ListSection
             icon={<BookOpen className="h-5 w-5 text-primary" aria-hidden />}
             title="Condotta ideale del caso"
-            items={caseData.idealCourse}
+            items={idealCourse}
           />
         </div>
 
-        <Button size="lg" className="mt-8 w-full sm:w-auto" onClick={onRestart}>
-          <RotateCcw className="mr-2 h-5 w-5" aria-hidden />
-          Inizia una nuova simulazione
-        </Button>
+        {instructor ? (
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button
+              size="lg"
+              variant={instructor.shared ? "default" : "outline"}
+              aria-pressed={instructor.shared}
+              onClick={() => instructor.onShare(!instructor.shared)}
+            >
+              {instructor.shared ? (
+                <Eye className="mr-2 h-5 w-5" aria-hidden />
+              ) : (
+                <EyeOff className="mr-2 h-5 w-5" aria-hidden />
+              )}
+              {instructor.shared ? "Debriefing visibile ai simulanti" : "Mostra il debriefing ai simulanti"}
+            </Button>
+            <Button size="lg" variant="outline" onClick={instructor.onRestart}>
+              <RotateCcw className="mr-2 h-5 w-5" aria-hidden />
+              Inizia una nuova simulazione
+            </Button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

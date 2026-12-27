@@ -1,23 +1,20 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  Flag,
-  Lightbulb,
-  Loader2,
-  LogOut,
-  PanelRight,
-} from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, Flag, Loader2, LogOut, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MediaControl } from "@/components/simulation/media-control";
+import { MonitorControl } from "@/components/simulation/monitor-control";
+import { RevealToggle } from "@/components/simulation/reveal-toggle";
+import { SessionCard } from "@/components/simulation/session-card";
+import { SoundControl } from "@/components/simulation/sound-control";
+import { revealKey } from "@/lib/trainee-view";
 import { SetupForm } from "@/components/simulation/setup-form";
-import { VitalsMonitor } from "@/components/simulation/vitals-monitor";
 import { Timeline } from "@/components/simulation/timeline";
 import { ActionPanel } from "@/components/simulation/action-panel";
 import { InstructorPanel } from "@/components/simulation/instructor-panel";
 import { DebriefView } from "@/components/simulation/debrief";
-import { useSimulation } from "@/hooks/use-simulation";
+import { useSimulation, type Simulation } from "@/hooks/use-simulation";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,13 +23,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Casi clinici realistici e interattivi per la formazione in medicina d'emergenza-urgenza: simulazioni di gruppo con docente o individuali, con debriefing basato sulle linee guida.",
+          "Casi clinici realistici e interattivi per la formazione in medicina d'emergenza-urgenza: il docente conduce dal suo pannello, i simulanti seguono dai loro dispositivi, con debriefing basato sulle linee guida.",
       },
       { property: "og:title", content: "SimUrgenza — Simulatore di casi clinici" },
       {
         property: "og:description",
         content:
-          "Casi clinici di emergenza-urgenza che evolvono in base alle decisioni dei simulanti. Per docenti e specializzandi.",
+          "Casi clinici di emergenza-urgenza che evolvono in base alle decisioni dei simulanti. Pannello docente e schermo dedicato ai simulanti.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -51,27 +48,63 @@ function Index() {
     return (
       <DebriefView
         debrief={sim.debrief}
-        caseData={sim.caseData}
+        title={sim.caseData.title}
+        idealCourse={sim.caseData.idealCourse}
         totalMinutes={sim.totalMinutes}
-        onRestart={sim.reset}
+        instructor={{
+          shared: sim.debriefShared,
+          onShare: sim.setDebriefShared,
+          onRestart: sim.reset,
+        }}
       />
     );
   }
   return <RunningSimulation sim={sim} />;
 }
 
-function RunningSimulation({ sim }: { sim: ReturnType<typeof useSimulation> }) {
-  const [showInstructor, setShowInstructor] = useState(false);
+function MessageBox({ onSend }: { onSend: (text: string) => void }) {
+  const [value, setValue] = useState("");
+  const text = value.trim();
+  return (
+    <form
+      className="rounded-xl border border-border bg-card p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!text) return;
+        onSend(text);
+        setValue("");
+      }}
+    >
+      <label htmlFor="trainee-message" className="mb-2 block text-sm font-semibold text-foreground">
+        Messaggio diretto ai simulanti
+      </label>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <Input
+          id="trainee-message"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={1000}
+          placeholder="Es. «Il paziente dice: mi manca il respiro»"
+        />
+        <Button type="submit" variant="outline" disabled={!text}>
+          <Send className="mr-2 h-4 w-4" aria-hidden />
+          Invia
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function RunningSimulation({ sim }: { sim: Simulation }) {
   const { caseData, vitals, config } = sim;
   if (!caseData || !vitals || !config) return null;
 
-  const modeLabel = config.mode === "gruppo" ? "Gruppo con docente" : "Individuale";
-  const settingLabel = config.setting === "pronto-soccorso" ? "Pronto Soccorso" : "Territorio";
+  const settingLabel = config.setting === "pronto-soccorso" ? "Pronto Soccorso" : "Preospedaliero";
 
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b border-border bg-card">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <div className="flex items-center gap-2 font-bold text-foreground">
             <Activity className="h-5 w-5 text-primary" aria-hidden />
             SimUrgenza
@@ -79,34 +112,11 @@ function RunningSimulation({ sim }: { sim: ReturnType<typeof useSimulation> }) {
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-semibold text-foreground">{caseData.title}</h1>
             <p className="text-xs text-muted-foreground">
-              {modeLabel} · {config.difficulty} · {settingLabel}
+              Pannello docente · {config.difficulty} · {settingLabel}
+              {sim.session.credentials ? ` · codice ${sim.session.credentials.code}` : ""}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {config.mode === "gruppo" ? (
-              <Button
-                variant={showInstructor ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowInstructor((v) => !v)}
-              >
-                <PanelRight className="mr-2 h-4 w-4" aria-hidden />
-                Pannello docente
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sim.hinting || sim.advancing || sim.conclusion !== null}
-                onClick={() => sim.requestHint()}
-              >
-                {sim.hinting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Lightbulb className="mr-2 h-4 w-4" aria-hidden />
-                )}
-                Suggerimento
-              </Button>
-            )}
             <Button
               variant="outline"
               size="sm"
@@ -123,7 +133,7 @@ function RunningSimulation({ sim }: { sim: ReturnType<typeof useSimulation> }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6">
+      <main className="mx-auto max-w-[1600px] px-4 py-6">
         {sim.conclusion ? (
           <div
             className={`mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4 ${
@@ -144,38 +154,39 @@ function RunningSimulation({ sim }: { sim: ReturnType<typeof useSimulation> }) {
           </div>
         ) : null}
 
-        <div
-          className={`grid gap-6 ${
-            showInstructor && config.mode === "gruppo"
-              ? "lg:grid-cols-[300px_360px_minmax(0,1fr)]"
-              : "lg:grid-cols-[360px_minmax(0,1fr)]"
-          }`}
-        >
-          {showInstructor && config.mode === "gruppo" ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[300px_minmax(0,1fr)_380px]">
+          <div className="space-y-4 lg:col-span-2 xl:col-span-1">
             <InstructorPanel caseData={caseData} />
-          ) : null}
-          <div className="space-y-4">
-            <VitalsMonitor
-              vitals={vitals}
-              previous={sim.previousVitals}
-              minutes={sim.totalMinutes}
-            />
+          </div>
+          <div className="min-w-0 space-y-4">
             <section className="rounded-xl border border-border bg-card p-4">
-              <h2 className="text-sm font-semibold text-foreground">
-                {caseData.patientName}, {caseData.patientAge} anni, {caseData.patientSex}
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {caseData.patientName}, {caseData.patientAge} anni, {caseData.patientSex}
+                </h2>
+                <RevealToggle
+                  shown={sim.revealed.includes(revealKey.history)}
+                  label="anamnesi"
+                  onChange={(show) => sim.setRevealedKeys([revealKey.history], show)}
+                />
+              </div>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {caseData.patientHistory}
               </p>
             </section>
-          </div>
-          <div className="min-w-0 space-y-4">
-            <Timeline events={sim.events} mode={config.mode} />
+            <Timeline events={sim.events} revealed={sim.revealed} onReveal={sim.setRevealedKeys} />
             <ActionPanel
               pending={sim.advancing}
               disabled={sim.conclusion !== null}
               onSubmit={sim.submitAction}
             />
+            <MessageBox onSend={sim.sendMessage} />
+          </div>
+          <div className="space-y-4">
+            <SessionCard session={sim.session} />
+            <MonitorControl sim={sim} vitals={vitals} />
+            <MediaControl sim={sim} />
+            <SoundControl sim={sim} />
           </div>
         </div>
       </main>

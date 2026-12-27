@@ -2,12 +2,10 @@ import { z } from "zod";
 
 /** Schemi e tipi condivisi tra client e server (nessun import server-only). */
 
-export const modeSchema = z.enum(["gruppo", "individuale"]);
 export const difficultySchema = z.enum(["base", "intermedio", "avanzato"]);
 export const settingSchema = z.enum(["pronto-soccorso", "territorio"]);
 
 export const startInputSchema = z.object({
-  mode: modeSchema,
   difficulty: difficultySchema,
   setting: settingSchema,
   focus: z.string().max(200).optional(),
@@ -33,6 +31,13 @@ export const clinicalCaseSchema = z.object({
   presentation: z.string(),
   vitals: vitalsSchema,
   resources: z.array(z.string()),
+  imagingSuggestions: z.array(
+    z.object({
+      kind: z.enum(["ecg", "rx", "ecografia", "tc", "altro"]),
+      description: z.string(),
+      searchTerm: z.string(),
+    }),
+  ),
   objectives: z.array(z.string()),
   idealCourse: z.array(z.string()),
   criticalActions: z.array(z.string()),
@@ -75,8 +80,6 @@ export const debriefSchema = z.object({
   references: z.array(z.string()),
 });
 
-export const hintSchema = z.object({ hint: z.string() });
-
 export const advanceInputSchema = z.object({
   clinicalCase: clinicalCaseSchema,
   vitals: vitalsSchema,
@@ -91,13 +94,6 @@ export const debriefInputSchema = z.object({
   totalMinutes: z.number(),
 });
 
-export const hintInputSchema = z.object({
-  clinicalCase: clinicalCaseSchema,
-  vitals: vitalsSchema,
-  history: z.array(turnHistorySchema).max(60),
-});
-
-export type Mode = z.infer<typeof modeSchema>;
 export type Difficulty = z.infer<typeof difficultySchema>;
 export type Setting = z.infer<typeof settingSchema>;
 export type StartInput = z.infer<typeof startInputSchema>;
@@ -109,7 +105,6 @@ export type TurnHistory = z.infer<typeof turnHistorySchema>;
 export type Debrief = z.infer<typeof debriefSchema>;
 export type AdvanceInput = z.infer<typeof advanceInputSchema>;
 export type DebriefInput = z.infer<typeof debriefInputSchema>;
-export type HintInput = z.infer<typeof hintInputSchema>;
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 

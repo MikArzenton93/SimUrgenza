@@ -1,0 +1,223 @@
+import { z } from "zod";
+import {
+  debriefSchema,
+  vitalsSchema,
+  type ClinicalCase,
+  type Condition,
+  type Debrief,
+  type Vitals,
+} from "./simulation";
+
+/** Ciò che i simulanti vedono: costruito solo da quanto il docente ha rivelato. */
+
+export const VITAL_FIELDS = [
+  "heartRate",
+  "pressure",
+  "spo2",
+  "respiratoryRate",
+  "gcs",
+  "temperature",
+  "rhythm",
+] as const;
+export type VitalField = (typeof VITAL_FIELDS)[number];
+
+export const MEDIA_KINDS = ["ecg", "rx", "ecografia", "tc", "altro"] as const;
+export type MediaKind = (typeof MEDIA_KINDS)[number];
+export const MEDIA_KIND_LABEL: Record<MediaKind, string> = {
+  ecg: "ECG",
+  rx: "RX",
+  ecografia: "Ecografia",
+  tc: "TC",
+  altro: "Altro",
+};
+
+export type SimEvent =
+  | { id: number; type: "inizio"; narrative: string }
+  | {
+      id: number;
+      type: "azione";
+      action: string;
+      narrative: string;
+      findings: string[];
+      condition: Condition;
+      minutesElapsed: number;
+      instructorNote: string;
+    }
+  | { id: number; type: "messaggio"; text: string };
+
+export interface MediaItem {
+  id: string;
+  kind: MediaKind;
+  title: string;
+  imageUrl: string;
+  sourceUrl: string;
+}
+
+export interface SoundItem {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface PlayingSound {
+  soundId: string;
+  loop: boolean;
+  nonce: number;
+}
+
+export const revealKey = {
+  presentation: "presentation",
+  history: "history",
+  narrative: (eventId: number) => `e${eventId}:n`,
+  finding: (eventId: number, index: number) => `e${eventId}:f${index}`,
+  message: (eventId: number) => `e${eventId}:m`,
+  media: (mediaId: string) => `media:${mediaId}`,
+};
+
+export interface SessionState {
+  caseData: ClinicalCase;
+  vitals: Vitals;
+  totalMinutes: number;
+  events: SimEvent[];
+  /** Chiavi rivelate, nell'ordine in cui il docente le ha mostrate. */
+  revealed: string[];
+  visibleVitals: VitalField[];
+  media: MediaItem[];
+  spotlightId: string | null;
+  sounds: SoundItem[];
+  playing: PlayingSound | null;
+  monitorBeep: boolean;
+  debrief: Debrief | null;
+  debriefShared: boolean;
+}
+
+export const feedItemSchema = z.object({
+  key: z.string().max(60),
+  kind: z.enum(["presentazione", "anamnesi", "evoluzione", "reperto", "messaggio"]),
+  text: z.string().max(6000),
+  action: z.string().max(2000).optional(),
+});
+
+export const traineeViewSchema = z.object({
+  patient: z.object({ name: z.string().max(200), age: z.number(), sex: z.string().max(40) }),
+  minutes: z.number(),
+  vitals: vitalsSchema.partial(),
+  feed: z.array(feedItemSchema).max(400),
+  media: z
+    .array(
+      z.object({
+        id: z.string().max(60),
+        kind: z.enum(MEDIA_KINDS),
+        title: z.string().max(200),
+        imageUrl: z.string().url().max(1000),
+        sourceUrl: z.string().url().max(1000),
+      }),
+    )
+    .max(40),
+  spotlightId: z.string().max(60).nullable(),
+  sound: z
+    .object({
+      nonce: z.number(),
+      title: z.string().max(200),
+      url: z.string().url().max(2000),
+      loop: z.boolean(),
+    })
+    .nullable(),
+  monitorBeep: z.boolean(),
+  debrief: z
+    .object({
+      title: z.string().max(300),
+      totalMinutes: z.number(),
+      idealCourse: z.array(z.string()),
+      debrief: debriefSchema,
+    })
+    .nullable(),
+});
+
+export type FeedItem = z.infer<typeof feedItemSchema>;
+export type TraineeView = z.infer<typeof traineeViewSchema>;
+
+export function buildTraineeView(state: SessionState): TraineeView {
+  const available = new Map<string, FeedItem>();
+  available.set(revealKey.presentation, {
+    key: revealKey.presentation,
+    kind: "presentazione",
+    text: state.caseData.presentation,
+  });
+  available.set(revealKey.history, {
+    key: revealKey.history,
+    kind: "anamnesi",
+    text: state.caseData.patientHistory,
+  });
+  for (const event of state.events) {
+    if (event.type === "azione") {
+      const key = revealKey.narrative(event.id);
+      available.set(key, { key, kind: "evoluzione", text: event.narrative, action: event.action });
+      event.findings.forEach((finding, index) => {
+        const findingKey = revealKey.finding(event.id, index);
+        available.set(findingKey, { key: findingKey, kind: "reperto", text: finding });
+      });
+    } else if (event.type === "messaggio") {
+      const key = revealKey.message(event.id);
+      available.set(key, { key, kind: "messaggio", text: event.text });
+    }
+  }
+
+  const feed: FeedItem[] = [];
+  for (const key of state.revealed) {
+    const item = available.get(key);
+    if (item) feed.push(item);
+  }
+
+  const visible = new Set<VitalField>(state.visibleVitals);
+  const vitals: TraineeView["vitals"] = {};
+  if (visible.has("heartRate")) vitals.heartRate = state.vitals.heartRate;
+  if (visible.has("pressure")) {
+    vitals.systolic = state.vitals.systolic;
+    vitals.diastolic = state.vitals.diastolic;
+  }
+  if (visible.has("spo2")) vitals.spo2 = state.vitals.spo2;
+  if (visible.has("respiratoryRate")) vitals.respiratoryRate = state.vitals.respiratoryRate;
+  if (visible.has("gcs")) vitals.gcs = state.vitals.gcs;
+  if (visible.has("temperature")) vitals.temperature = state.vitals.temperature;
+  if (visible.has("rhythm")) vitals.rhythm = state.vitals.rhythm;
+
+  const media = state.media.filter((m) => state.revealed.includes(revealKey.media(m.id)));
+  const spotlightId = media.some((m) => m.id === state.spotlightId) ? state.spotlightId : null;
+
+  const playingSound = state.playing
+    ? state.sounds.find((s) => s.id === state.playing?.soundId)
+    : undefined;
+
+  return {
+    patient: {
+      name: state.caseData.patientName,
+      age: state.caseData.patientAge,
+      sex: state.caseData.patientSex,
+    },
+    minutes: state.totalMinutes,
+    vitals,
+    feed,
+    media,
+    spotlightId,
+    sound:
+      state.playing && playingSound
+        ? {
+            nonce: state.playing.nonce,
+            title: playingSound.title,
+            url: playingSound.url,
+            loop: state.playing.loop,
+          }
+        : null,
+    monitorBeep: state.monitorBeep && visible.has("heartRate"),
+    debrief:
+      state.debrief && state.debriefShared
+        ? {
+            title: state.caseData.title,
+            totalMinutes: state.totalMinutes,
+            idealCourse: state.caseData.idealCourse,
+            debrief: state.debrief,
+          }
+        : null,
+  };
+}

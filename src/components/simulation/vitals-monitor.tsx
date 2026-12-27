@@ -1,5 +1,5 @@
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
-import { classifyVital, type VitalKey, type VitalStatus, type Vitals } from "@/lib/simulation";
+import { classifyVital, type VitalKey, type VitalStatus } from "@/lib/simulation";
+import type { TraineeView } from "@/lib/trainee-view";
 
 const STATUS_CLASS: Record<VitalStatus, string> = {
   normal: "text-vital-normal",
@@ -7,75 +7,38 @@ const STATUS_CLASS: Record<VitalStatus, string> = {
   critical: "text-vital-critical",
 };
 
-function Trend({ current, previous }: { current: number; previous: number | undefined }) {
-  if (previous === undefined || previous === current) {
-    return <Minus className="h-3.5 w-3.5 text-monitor-muted" aria-hidden />;
-  }
-  if (current > previous) {
-    return <TrendingUp className="h-3.5 w-3.5 text-monitor-muted" aria-hidden />;
-  }
-  return <TrendingDown className="h-3.5 w-3.5 text-monitor-muted" aria-hidden />;
-}
+const dash = "--";
+const round = (value: number | undefined) => (value === undefined ? dash : String(Math.round(value)));
 
-export function VitalsMonitor({
-  vitals,
-  previous,
-  minutes,
-}: {
-  vitals: Vitals;
-  previous: Vitals | null;
-  minutes: number;
-}) {
-  const items: {
-    key: VitalKey;
-    label: string;
-    value: string;
-    unit: string;
-    previousValue: number | undefined;
-  }[] = [
-    {
-      key: "heartRate",
-      label: "FC",
-      value: String(Math.round(vitals.heartRate)),
-      unit: "bpm",
-      previousValue: previous?.heartRate,
-    },
+/** Monitor dei simulanti: mostra "--" per i parametri che il docente non ha ancora rivelato. */
+export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals"]; minutes: number }) {
+  const items: { key: VitalKey; label: string; value: string; unit: string; raw: number | undefined }[] = [
+    { key: "heartRate", label: "FC", value: round(vitals.heartRate), unit: "bpm", raw: vitals.heartRate },
     {
       key: "systolic",
       label: "PA",
-      value: `${Math.round(vitals.systolic)}/${Math.round(vitals.diastolic)}`,
+      value: vitals.systolic === undefined ? dash : `${round(vitals.systolic)}/${round(vitals.diastolic)}`,
       unit: "mmHg",
-      previousValue: previous?.systolic,
+      raw: vitals.systolic,
     },
-    {
-      key: "spo2",
-      label: "SpO2",
-      value: String(Math.round(vitals.spo2)),
-      unit: "%",
-      previousValue: previous?.spo2,
-    },
+    { key: "spo2", label: "SpO2", value: round(vitals.spo2), unit: "%", raw: vitals.spo2 },
     {
       key: "respiratoryRate",
       label: "FR",
-      value: String(Math.round(vitals.respiratoryRate)),
+      value: round(vitals.respiratoryRate),
       unit: "atti/min",
-      previousValue: previous?.respiratoryRate,
+      raw: vitals.respiratoryRate,
     },
-    {
-      key: "gcs",
-      label: "GCS",
-      value: String(Math.round(vitals.gcs)),
-      unit: "/15",
-      previousValue: previous?.gcs,
-    },
+    { key: "gcs", label: "GCS", value: round(vitals.gcs), unit: "/15", raw: vitals.gcs },
     {
       key: "temperature",
       label: "Temp",
-      value: vitals.temperature.toFixed(1),
+      value: vitals.temperature === undefined ? dash : vitals.temperature.toFixed(1),
       unit: "°C",
-      previousValue: previous?.temperature,
+      raw: vitals.temperature,
     },
   ];
+  const showTrace = vitals.heartRate !== undefined || vitals.rhythm !== undefined;
 
   return (
     <section
@@ -93,6 +56,7 @@ export function VitalsMonitor({
         <span className="font-mono text-xs text-monitor-muted">T+{minutes} min</span>
       </div>
 
+      {showTrace ? (
       <div className="px-4 pt-3">
         <svg viewBox="0 0 600 60" className="h-12 w-full" aria-hidden>
           <path
@@ -105,6 +69,7 @@ export function VitalsMonitor({
           />
         </svg>
       </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:grid-cols-3">
         {items.map((item) => (
@@ -113,19 +78,22 @@ export function VitalsMonitor({
               {item.label}
             </div>
             <div
-              className={`mt-0.5 flex items-baseline gap-1.5 font-mono ${STATUS_CLASS[classifyVital(item.key, item.key === "systolic" ? vitals.systolic : vitals[item.key])]}`}
+              className={`mt-0.5 flex items-baseline gap-1.5 font-mono ${
+                item.raw === undefined ? "text-monitor-muted" : STATUS_CLASS[classifyVital(item.key, item.raw)]
+              }`}
             >
               <span className="text-2xl font-semibold leading-none sm:text-3xl">{item.value}</span>
               <span className="text-xs text-monitor-muted">{item.unit}</span>
-              <Trend current={item.key === "systolic" ? vitals.systolic : vitals[item.key]} previous={item.previousValue} />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="border-t border-monitor-line px-4 py-2.5 text-xs text-monitor-muted">
-        {vitals.rhythm}
-      </div>
+      {vitals.rhythm !== undefined ? (
+        <div className="border-t border-monitor-line px-4 py-2.5 text-xs text-monitor-muted">
+          {vitals.rhythm}
+        </div>
+      ) : null}
     </section>
   );
 }

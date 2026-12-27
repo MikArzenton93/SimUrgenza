@@ -24,7 +24,7 @@ export function ActionPanel({
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <label htmlFor="clinical-action" className="mb-2 block text-sm font-semibold text-foreground">
-        Cosa fate? Descrivi le decisioni cliniche in testo libero
+        Cosa fanno i simulanti? Riporta le loro decisioni in testo libero
       </label>
       <Textarea
         id="clinical-action"

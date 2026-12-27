@@ -1,4 +1,6 @@
-import { BookOpenCheck, ListChecks, Target, Wrench } from "lucide-react";
+import { BookOpenCheck, Images, ListChecks, Target, Wrench } from "lucide-react";
+import { litflSearchUrl, radiopaediaSearchUrl } from "@/lib/media-sources";
+import { MEDIA_KIND_LABEL } from "@/lib/trainee-view";
 import type { ClinicalCase } from "@/lib/simulation";
 
 function Section({
@@ -37,7 +39,7 @@ export function InstructorPanel({ caseData }: { caseData: ClinicalCase }) {
       <div>
         <h2 className="text-base font-semibold text-foreground">Pannello docente</h2>
         <p className="text-xs text-muted-foreground">
-          Visibile solo a te: non proiettarlo durante la simulazione.
+          Visibile solo a te: i simulanti non lo vedono mai.
         </p>
       </div>
       <Section
@@ -60,6 +62,38 @@ export function InstructorPanel({ caseData }: { caseData: ClinicalCase }) {
         title="Risorse disponibili"
         items={caseData.resources}
       />
+      <div>
+        <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Images className="h-4 w-4 text-primary" aria-hidden />
+          Immagini da preparare
+        </div>
+        <ul className="space-y-3 text-sm text-muted-foreground">
+          {caseData.imagingSuggestions.map((item, i) => (
+            <li key={i}>
+              <span className="font-medium text-foreground">{MEDIA_KIND_LABEL[item.kind]}:</span>{" "}
+              {item.description}
+              <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                <a
+                  href={litflSearchUrl(item.searchTerm)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline"
+                >
+                  Cerca «{item.searchTerm}» su LITFL
+                </a>
+                <a
+                  href={radiopaediaSearchUrl(item.searchTerm)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline"
+                >
+                  su Radiopaedia
+                </a>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }

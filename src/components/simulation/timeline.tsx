@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
-import { ClipboardList, Lightbulb, Stethoscope } from "lucide-react";
-import type { Condition, Mode } from "@/lib/simulation";
-import type { SimEvent } from "@/hooks/use-simulation";
+import { ClipboardList, MessageSquare, Stethoscope } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Condition } from "@/lib/simulation";
+import { revealKey, type SimEvent } from "@/lib/trainee-view";
+import { RevealToggle } from "./reveal-toggle";
 
 const CONDITION_STYLE: Record<Condition, string> = {
   miglioramento: "bg-vital-soft-normal text-vital-text-normal",
@@ -17,7 +19,15 @@ const CONDITION_LABEL: Record<Condition, string> = {
   critico: "Critico",
 };
 
-export function Timeline({ events, mode }: { events: SimEvent[]; mode: Mode }) {
+export function Timeline({
+  events,
+  revealed,
+  onReveal,
+}: {
+  events: SimEvent[];
+  revealed: string[];
+  onReveal: (keys: string[], show: boolean) => void;
+}) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,13 +36,20 @@ export function Timeline({ events, mode }: { events: SimEvent[]; mode: Mode }) {
 
   return (
     <div className="space-y-4">
-      {events.map((event) => {
+      {events.map((event, index) => {
         if (event.type === "inizio") {
           return (
             <article key={event.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Stethoscope className="h-4 w-4 text-primary" aria-hidden />
-                Presentazione del caso
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <Stethoscope className="h-4 w-4 text-primary" aria-hidden />
+                  Presentazione del caso
+                </div>
+                <RevealToggle
+                  shown={revealed.includes(revealKey.presentation)}
+                  label="presentazione del caso"
+                  onChange={(show) => onReveal([revealKey.presentation], show)}
+                />
               </div>
               <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
                 {event.narrative}
@@ -40,37 +57,66 @@ export function Timeline({ events, mode }: { events: SimEvent[]; mode: Mode }) {
             </article>
           );
         }
-        if (event.type === "suggerimento") {
+        if (event.type === "messaggio") {
+          const key = revealKey.message(event.id);
           return (
             <article key={event.id} className="rounded-xl border border-border bg-accent p-4">
-              <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Lightbulb className="h-4 w-4 text-primary" aria-hidden />
-                Suggerimento del docente
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <MessageSquare className="h-4 w-4 text-primary" aria-hidden />
+                  Messaggio ai simulanti
+                </div>
+                <RevealToggle
+                  shown={revealed.includes(key)}
+                  label="messaggio"
+                  onChange={(show) => onReveal([key], show)}
+                />
               </div>
-              <p className="text-sm leading-relaxed text-foreground">{event.narrative}</p>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                {event.text}
+              </p>
             </article>
           );
         }
+        const narrativeKey = revealKey.narrative(event.id);
+        const findingKeys = event.findings.map((_, i) => revealKey.finding(event.id, i));
+        const allKeys = [narrativeKey, ...findingKeys];
+        const allShown = allKeys.every((k) => revealed.includes(k));
+        const turnLabel = `turno ${index}`;
         return (
           <article key={event.id} className="rounded-xl border border-border bg-card p-4">
             <div className="mb-3 rounded-lg bg-secondary p-3">
               <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 <ClipboardList className="h-3.5 w-3.5" aria-hidden />
-                {mode === "gruppo" ? "Decisione del team" : "La tua azione"}
+                Decisione del team
               </div>
               <p className="whitespace-pre-line text-sm text-foreground">{event.action}</p>
             </div>
-            <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-              {event.narrative}
-            </p>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                {event.narrative}
+              </p>
+              <RevealToggle
+                shown={revealed.includes(narrativeKey)}
+                label={`evoluzione, ${turnLabel}`}
+                onChange={(show) => onReveal([narrativeKey], show)}
+              />
+            </div>
             {event.findings.length > 0 ? (
-              <ul className="mt-3 space-y-1.5 rounded-lg border border-border bg-background p-3 text-sm">
-                {event.findings.map((finding, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-primary" aria-hidden />
-                    <span className="text-foreground">{finding}</span>
-                  </li>
-                ))}
+              <ul className="mt-3 space-y-2 rounded-lg border border-border bg-background p-3 text-sm">
+                {event.findings.map((finding, i) => {
+                  const key = findingKeys[i] ?? "";
+                  return (
+                    <li key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                      <span className="text-foreground">{finding}</span>
+                      <RevealToggle
+                        shown={revealed.includes(key)}
+                        label={`reperto ${i + 1}, ${turnLabel}`}
+                        onChange={(show) => onReveal([key], show)}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -80,8 +126,16 @@ export function Timeline({ events, mode }: { events: SimEvent[]; mode: Mode }) {
                 {CONDITION_LABEL[event.condition]}
               </span>
               <span className="text-xs text-muted-foreground">+{event.minutesElapsed} min</span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                onClick={() => onReveal(allKeys, !allShown)}
+              >
+                {allShown ? "Nascondi tutto" : "Mostra tutto ai simulanti"}
+              </Button>
             </div>
-            {mode === "gruppo" && event.instructorNote ? (
+            {event.instructorNote ? (
               <p className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">
                 <span className="font-semibold">Nota docente: </span>
                 {event.instructorNote}

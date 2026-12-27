@@ -1,0 +1,64 @@
+/** Regole sulle fonti delle immagini cliniche mostrate ai simulanti. */
+
+export interface MediaSource {
+  name: string;
+  /** Licenza dichiarata dalla fonte; null quando la fonte non è tra quelle note. */
+  licence: string | null;
+}
+
+function parseHttps(value: string): URL | null {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function hostMatches(host: string, domain: string): boolean {
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+export function isHttpsUrl(value: string): boolean {
+  return parseHttps(value) !== null;
+}
+
+export function isLitflUrl(value: string): boolean {
+  const url = parseHttps(value);
+  return url !== null && hostMatches(url.hostname, "litfl.com");
+}
+
+/** Ogni immagine deve avere una pagina di origine verificabile: senza link https non c'è fonte. */
+export function describeSource(sourceUrl: string): MediaSource | null {
+  const url = parseHttps(sourceUrl);
+  if (!url) return null;
+  if (hostMatches(url.hostname, "litfl.com")) {
+    return { name: "Life in the Fast Lane (LITFL)", licence: "CC BY-NC-SA 4.0" };
+  }
+  if (hostMatches(url.hostname, "radiopaedia.org")) {
+    return { name: "Radiopaedia.org", licence: "CC BY-NC-SA 3.0" };
+  }
+  return { name: url.hostname.replace(/^www\./, ""), licence: null };
+}
+
+export function litflSearchUrl(term: string): string {
+  return `https://litfl.com/?s=${encodeURIComponent(term)}`;
+}
+
+export function radiopaediaSearchUrl(term: string): string {
+  return `https://radiopaedia.org/search?q=${encodeURIComponent(term)}&scope=cases`;
+}
+
+/** Estrae dalle pagine LITFL le immagini a piena risoluzione, senza le miniature ridimensionate. */
+export function extractLitflImages(html: string): string[] {
+  const found = html.match(/https:\/\/litfl\.com\/wp-content\/uploads\/[^"'\s)<>]+?\.(?:png|jpe?g|gif|webp)/gi) ?? [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of found) {
+    const full = raw.replace(/-\d+x\d+(\.[a-z]+)$/i, "$1");
+    if (seen.has(full)) continue;
+    seen.add(full);
+    result.push(full);
+  }
+  return result.slice(0, 30);
+}

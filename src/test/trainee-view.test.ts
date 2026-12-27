@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import type { ClinicalCase, Vitals } from "../lib/simulation";
+import { describeSource } from "../lib/media-sources";
+import { buildTraineeView, revealKey, type SessionState } from "../lib/trainee-view";
+
+const vitals: Vitals = {
+  heartRate: 118,
+  systolic: 85,
+  diastolic: 50,
+  spo2: 91,
+  respiratoryRate: 28,
+  temperature: 38.9,
+  gcs: 14,
+  rhythm: "Tachicardia sinusale",
+};
+
+const caseData: ClinicalCase = {
+  title: "Shock settico a partenza urinaria",
+  patientName: "Maria Rossi",
+  patientAge: 72,
+  patientSex: "F",
+  patientHistory: "Diabete tipo 2, ipertensione.",
+  presentation: "Paziente confusa, febbrile, ipotesa.",
+  vitals,
+  resources: ["Emogas"],
+  imagingSuggestions: [],
+  objectives: ["Riconoscere la sepsi"],
+  idealCourse: ["Antibiotico entro un'ora"],
+  criticalActions: ["Emocolture prima dell'antibiotico"],
+};
+
+function state(patch: Partial<SessionState> = {}): SessionState {
+  return {
+    caseData,
+    vitals,
+    totalMinutes: 5,
+    events: [
+      { id: 1, type: "inizio", narrative: caseData.presentation },
+      {
+        id: 2,
+        type: "azione",
+        action: "Emogas e lattati",
+        narrative: "La paziente resta ipotesa.",
+        findings: ["Lattati 4,8 mmol/L", "pH 7,29"],
+        condition: "peggioramento",
+        minutesElapsed: 5,
+        instructorNote: "Manca l'antibiotico precoce.",
+      },
+    ],
+    revealed: [],
+    visibleVitals: [],
+    media: [
+      {
+        id: "m1",
+        kind: "ecg",
+        title: "ECG all'ingresso",
+        imageUrl: "https://litfl.com/wp-content/uploads/ecg.jpg",
+        sourceUrl: "https://litfl.com/sinus-tachycardia-ecg-library/",
+      },
+    ],
+    spotlightId: "m1",
+    sounds: [{ id: "s1", title: "Respiro", url: "https://example.com/respiro.mp3" }],
+    playing: null,
+    monitorBeep: true,
+    debrief: null,
+    debriefShared: false,
+    ...patch,
+  };
+}
+
+describe("ciò che vedono i simulanti", () => {
+  it("non mostra nulla finché il docente non rivela", () => {
+    const view = buildTraineeView(state());
+    expect(view.feed).toEqual([]);
+    expect(view.vitals).toEqual({});
+    expect(view.media).toEqual([]);
+    expect(view.spotlightId).toBeNull();
+    expect(view.monitorBeep).toBe(false);
+    expect(view.debrief).toBeNull();
+  });
+
+  it("mostra solo gli elementi rivelati, nell'ordine in cui sono stati rivelati", () => {
+    const view = buildTraineeView(
+      state({ revealed: [revealKey.finding(2, 1), revealKey.presentation] }),
+    );
+    expect(view.feed.map((f) => f.text)).toEqual(["pH 7,29", caseData.presentation]);
+  });
+
+  it("non include mai i contenuti riservati al docente", () => {
+    const everything = [
+      revealKey.presentation,
+      revealKey.history,
+      revealKey.narrative(2),
+      revealKey.finding(2, 0),
+      revealKey.finding(2, 1),
+      revealKey.media("m1"),
+    ];
+    const json = JSON.stringify(
+      buildTraineeView(state({ revealed: everything, visibleVitals: ["heartRate"] })),
+    );
+    expect(json).not.toContain(caseData.title);
+    expect(json).not.toContain("Manca l'antibiotico precoce");
+    expect(json).not.toContain("Emocolture prima dell'antibiotico");
+    expect(json).not.toContain("Riconoscere la sepsi");
+  });
+
+  it("mostra solo i parametri vitali resi visibili", () => {
+    const view = buildTraineeView(state({ visibleVitals: ["pressure", "spo2"] }));
+    expect(view.vitals).toEqual({ systolic: 85, diastolic: 50, spo2: 91 });
+  });
+
+  it("mostra il debriefing solo quando il docente lo condivide", () => {
+    const debrief = {
+      score: 6,
+      summary: "Discreto",
+      strengths: [],
+      improvements: [],
+      missedCriticalActions: [],
+      teachingPoints: [],
+      references: [],
+    };
+    expect(buildTraineeView(state({ debrief })).debrief).toBeNull();
+    expect(buildTraineeView(state({ debrief, debriefShared: true })).debrief?.title).toBe(
+      caseData.title,
+    );
+  });
+});
+
+describe("fonti delle immagini", () => {
+  it("riconosce LITFL e Radiopaedia con la loro licenza", () => {
+    expect(describeSource("https://litfl.com/inferior-stemi-ecg-library/")).toEqual({
+      name: "Life in the Fast Lane (LITFL)",
+      licence: "CC BY-NC-SA 4.0",
+    });
+    expect(describeSource("https://radiopaedia.org/cases/tension-pneumothorax-2")).toEqual({
+      name: "Radiopaedia.org",
+      licence: "CC BY-NC-SA 3.0",
+    });
+  });
+
+  it("rifiuta un'immagine senza pagina di origine verificabile", () => {
+    expect(describeSource("")).toBeNull();
+    expect(describeSource("ecg del mio archivio")).toBeNull();
+    expect(describeSource("http://litfl.com/pagina")).toBeNull();
+  });
+
+  it("non scambia un dominio simile per la fonte originale", () => {
+    expect(describeSource("https://litfl.com.esempio.it/ecg")?.licence).toBeNull();
+  });
+});

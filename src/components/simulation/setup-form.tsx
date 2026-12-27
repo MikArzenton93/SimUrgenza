@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Activity, Ambulance, Hospital, Loader2, Play, User, Users } from "lucide-react";
+import { Activity, Ambulance, Hospital, Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { StartInput, Mode, Difficulty, Setting } from "@/lib/simulation";
+import type { StartInput, Difficulty, Setting } from "@/lib/simulation";
 
 const FOCUS_SUGGESTIONS = [
   "STEMI",
@@ -28,7 +28,6 @@ export function SetupForm({
   pending: boolean;
   onStart: (input: StartInput) => void;
 }) {
-  const [mode, setMode] = useState<Mode>("gruppo");
   const [difficulty, setDifficulty] = useState<Difficulty>("intermedio");
   const [setting, setSetting] = useState<Setting>("pronto-soccorso");
   const [focus, setFocus] = useState("");
@@ -36,7 +35,6 @@ export function SetupForm({
   function submit() {
     const trimmed = focus.trim();
     onStart({
-      mode,
       difficulty,
       setting,
       ...(trimmed ? { focus: trimmed } : {}),
@@ -55,59 +53,15 @@ export function SetupForm({
             SimUrgenza
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
-            Casi clinici realistici che evolvono in base alle decisioni dei simulanti. Per sessioni
-            di gruppo con docente o per l&apos;esercizio individuale dello specializzando.
+            Casi clinici realistici che evolvono in base alle decisioni dei simulanti. Tu conduci dal
+            pannello docente; i simulanti seguono dai loro dispositivi solo ciò che decidi di rivelare.
           </p>
         </div>
 
         <div className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <section>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              1. Modalità di simulazione
-            </h2>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                aria-pressed={mode === "gruppo"}
-                onClick={() => setMode("gruppo")}
-                className={`rounded-xl border-2 p-4 text-left transition-colors ${
-                  mode === "gruppo"
-                    ? "border-primary bg-accent"
-                    : "border-border bg-background hover:border-primary/40"
-                }`}
-              >
-                <div className="flex items-center gap-2 font-semibold text-foreground">
-                  <Users className="h-5 w-5 text-primary" aria-hidden />
-                  Gruppo con docente
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Proietti il caso in aula: il team decide, tu guidi e usi il pannello docente.
-                </p>
-              </button>
-              <button
-                type="button"
-                aria-pressed={mode === "individuale"}
-                onClick={() => setMode("individuale")}
-                className={`rounded-xl border-2 p-4 text-left transition-colors ${
-                  mode === "individuale"
-                    ? "border-primary bg-accent"
-                    : "border-border bg-background hover:border-primary/40"
-                }`}
-              >
-                <div className="flex items-center gap-2 font-semibold text-foreground">
-                  <User className="h-5 w-5 text-primary" aria-hidden />
-                  Individuale
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Lo specializzando decide da solo, con suggerimenti su richiesta e debriefing finale.
-                </p>
-              </button>
-            </div>
-          </section>
-
-          <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              2. Livello di difficoltà
+              1. Livello di difficoltà
             </h2>
             <div className="grid gap-3 sm:grid-cols-3">
               {DIFFICULTIES.map((d) => (
@@ -131,7 +85,7 @@ export function SetupForm({
 
           <section>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              3. Scenario
+              2. Scenario
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
@@ -171,7 +125,7 @@ export function SetupForm({
 
           <section>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              4. Focus clinico <span className="font-normal normal-case">(facoltativo)</span>
+              3. Focus clinico <span className="font-normal normal-case">(facoltativo)</span>
             </h2>
             <Input
               value={focus}
