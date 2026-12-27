@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, Ambulance, Hospital, Loader2, Play } from "lucide-react";
+import { Ambulance, Hospital, Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { StartInput, Difficulty, Setting } from "@/lib/simulation";
@@ -45,10 +45,6 @@ export function SetupForm({
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-4xl px-4 py-10 sm:py-16">
         <div className="mb-10 text-center">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 text-sm text-muted-foreground">
-            <Activity className="h-4 w-4 text-primary" aria-hidden />
-            Simulazione clinica per la medicina d&apos;emergenza-urgenza
-          </div>
           <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
             SimUrgenza
           </h1>
