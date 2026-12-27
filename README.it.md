@@ -1,0 +1,89 @@
+# SimUrgenza
+
+[English](README.md) · [Lovable](https://lovable.dev)
+
+SimUrgenza è un'applicazione web per simulazioni di medicina d'emergenza-urgenza condotte da un docente. Permette di gestire scenari clinici realistici con gli specializzandi, far evolvere il caso in base alle loro decisioni e mostrare progressivamente le informazioni sui dispositivi dei simulanti.
+
+L'applicazione è destinata alla didattica e agli esercizi di lavoro in équipe. Non è uno strumento di supporto alle decisioni cliniche e non deve essere usata per la cura di pazienti reali.
+
+## Cosa fa l'applicazione
+
+- **Crea e modifica casi clinici.** Il docente può generare uno scenario, scriverlo manualmente, modificare presentazione, anamnesi ed esame obiettivo XABCDE oppure adattare una copia di un caso esistente.
+- **Si adatta alle decisioni dei simulanti.** Azioni in testo libero, opzioni rapide e checklist fanno evolvere lo scenario senza obbligare il docente a scrivere ogni intervento.
+- **Lascia il controllo al docente.** Il docente decide quando mostrare parametri vitali, reperti obiettivi, esami di laboratorio, emogas, ECG, radiografie, ecografie e TC.
+- **Offre uno schermo dedicato ai simulanti.** I simulanti aprono il link della sessione o inseriscono il codice sul proprio telefono o computer. Non serve un account e vedono soltanto le informazioni rivelate dal docente.
+- **Simula il monitor del paziente.** Il monitor mostra parametri vitali e tracce di ECG, pletismografia e capnografia coerenti con lo stato del caso controllato dal docente.
+- **Include immagini cliniche e suoni del paziente.** Fonti diagnostiche verificate e una raccolta di suoni supportano la simulazione; autore, fonte e licenza sono conservati quando disponibili.
+- **Prepara gli esami in anticipo.** Quando i simulanti richiedono ECG, emogas, RX, ecografia, TC o esami di laboratorio, il docente riceve materiale pertinente pronto da mostrare.
+- **Supporta il debriefing.** Obiettivi, azioni critiche, condotta attesa e riferimenti alle linee guida aiutano a strutturare la discussione finale.
+- **Salva i casi.** L'accesso facoltativo con Google o Lovable permette al docente di salvare casi privati e ritrovarli su altri dispositivi. La simulazione non richiede accesso.
+- **Offre casi di esempio pubblici.** Chiunque può avviare un esempio o adattarne una copia non salvata; gli originali condivisi restano in sola lettura.
+
+## Contenuti clinici
+
+Gli scenari generati e i suggerimenti per il debriefing fanno riferimento a linee guida riconosciute, tra cui ACEP, ESC e AHA. Per gli scenari preospedalieri vengono considerate anche le indicazioni PHTLS, ITLS, AMLS ed ERC.
+
+Le immagini cliniche provengono da un catalogo verificato o da fonti collegate come Life in the Fast Lane e The POCUS Atlas. I suoni riportano fonte e licenza. I contenuti generati e gli scenari importati devono sempre essere verificati dal docente prima dell'uso didattico.
+
+## Privacy e sicurezza
+
+- Lo stato completo della simulazione resta nel browser del docente.
+- Tramite il codice sessione viene condivisa soltanto la vista destinata ai simulanti; i reperti non rivelati e le indicazioni riservate al docente non vengono inviati ai loro dispositivi.
+- Le modifiche alla sessione e il caricamento dei suoni richiedono le credenziali del docente che ha creato la sessione.
+- Le sessioni scadono 24 ore dopo l'ultima modifica e da quel momento non possono più essere lette o cambiate.
+- I suoni caricati devono essere file audio di dimensione massima 15 MB.
+- I casi privati sono protetti da regole di accesso riservate al proprietario. Gli esempi pubblici sono leggibili dai visitatori ma non modificabili.
+- Usare soltanto pazienti fittizi: non inserire dati identificativi e non caricare registrazioni di pazienti reali.
+
+## Tecnologie
+
+- React 19 e TypeScript
+- TanStack Start e TanStack Router
+- Vite e Tailwind CSS 4
+- Lovable Cloud per database, autenticazione, archiviazione e aggiornamenti realtime delle sessioni
+- Lovable AI Gateway per la generazione strutturata dei casi clinici
+- Vitest e Testing Library per i test automatici
+
+## Struttura del repository
+
+| Cartella | Cosa contiene |
+| --- | --- |
+| `src/routes/` | Le pagine dell'applicazione e gli endpoint HTTP del server: console del docente, schermo dei simulanti e pulizia autenticata delle sessioni. |
+| `src/components/simulation/` | L'interfaccia di docente e simulanti: preparazione del caso, monitor, esame obiettivo, risultati, immagini, suoni, checklist, casi salvati ed esempi. |
+| `src/components/ui/` | Elementi grafici riutilizzabili come pulsanti, finestre di dialogo, campi dei moduli ed elementi di layout. |
+| `src/hooks/` | Lo stato nel browser per simulazioni, casi salvati, esempi pubblici e sincronizzazione tra docente e simulanti. |
+| `src/lib/` | Schemi clinici, funzioni AI e server, filtro delle informazioni per i simulanti, regole delle sessioni, preparazione degli esami, fonti dei media e cataloghi di immagini e suoni. |
+| `src/assets/` | Riferimenti agli asset CDN per immagini diagnostiche e suoni del paziente. I materiali conservano attribuzione e licenza originali. |
+| `src/test/` | Test automatici su regole cliniche, visibilità per i simulanti, esami, sessioni, tracce del monitor e salvataggio dei casi. |
+| `src/integrations/` | Client del backend e tipi del database generati automaticamente. |
+| `src/generated/` | File di supporto dell'applicazione generati automaticamente. |
+| `public/` | File statici pubblici, tra cui l'icona dell'app e le regole per i motori di ricerca. |
+| `drizzle/` | Cronologia delle modifiche al database e metadati generati, gestiti tramite Lovable Cloud. |
+| `supabase/` | Configurazione del backend fornita dalla piattaforma. |
+
+`AGENTS.md` raccoglie le decisioni tecniche dell'architettura. `roadmap.md` tiene traccia delle attività in corso.
+
+## Sviluppo locale
+
+Prerequisito: [Bun](https://bun.sh/).
+
+```sh
+bun install
+bun run dev
+```
+
+Comandi utili:
+
+```sh
+bun run test    # test automatici
+bun run lint    # controlli di qualità del codice
+bun run build   # build di produzione
+```
+
+L'applicazione usa Lovable Cloud e Lovable AI Gateway. Conserva le credenziali nell'ambiente o nelle impostazioni dei segreti di Lovable; non inserire valori segreti o file `.env` nel repository.
+
+## Collaborare
+
+Usa soltanto simulazioni con pazienti fittizi, conserva l'attribuzione dei materiali e non introdurre indirizzi di immagini o affermazioni cliniche non verificati. Le modifiche alle regole della simulazione, alla visibilità per i simulanti o al controllo degli accessi devono includere test automatici mirati.
+
+Progetto realizzato con [Lovable](https://lovable.dev).

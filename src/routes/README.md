@@ -1,21 +1,12 @@
-# Routes
+# Application routes
 
-TanStack Start uses **file-based routing**. Every `.tsx` file in this directory
-defines a route. Do **not** create `src/pages/`, `src/routes/_app/index.tsx`, or
-`app/layout.tsx` — those are Next.js / Remix conventions. The only root layout
-is `src/routes/__root.tsx`.
+This folder contains the TanStack Start file-based routes for SimUrgenza. It describes the pages and HTTP endpoints that make up the application; reusable interface code belongs in `src/components/`, and server functions belong in `src/lib/`.
 
-## Conventions
-
-| File | URL |
+| File | Purpose |
 | --- | --- |
-| `index.tsx` | `/` |
-| `about.tsx` | `/about` |
-| `users/index.tsx` | `/users` |
-| `users/$id.tsx` | `/users/:id` (dynamic — bare `$`, no curly braces) |
-| `posts/{-$category}.tsx` | `/posts/:category?` (optional segment) |
-| `files/$.tsx` | `/files/*` (splat — read via `_splat` param, never `*`) |
-| `_layout.tsx` | layout route (renders children via `<Outlet />`) |
-| `__root.tsx` | app shell — wraps every page; preserve `<Outlet />` |
+| `__root.tsx` | Shared application shell: language, metadata, global styles, authentication-session handling and error pages. |
+| `index.tsx` | Instructor console for creating, adapting and running a clinical simulation. |
+| `simulanti.tsx` | Trainee screen opened with a session code; displays only the information revealed by the instructor. |
+| `api/public/cron/cleanup-sessions.ts` | Secret-authenticated scheduled endpoint that removes expired simulation sessions. |
 
-`routeTree.gen.ts` is auto-generated. Don't edit it by hand.
+`src/routeTree.gen.ts` is generated automatically from these routes and must not be edited manually. Application server functions are declared in `src/lib/*.functions.ts`, not in this folder.
