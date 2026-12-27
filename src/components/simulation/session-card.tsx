@@ -1,9 +1,10 @@
 import { Copy, ExternalLink, RefreshCw, Smartphone } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { Simulation } from "@/hooks/use-simulation";
 
-/** Codice e link che i simulanti aprono sui propri dispositivi. */
+/** QR della sessione che i simulanti inquadrano sui propri dispositivi. */
 export function SessionCard({ session }: { session: Simulation["session"] }) {
   const code = session.credentials?.code ?? null;
   const link =
@@ -28,10 +29,27 @@ export function SessionCard({ session }: { session: Simulation["session"] }) {
       </h2>
       {code ? (
         <>
-          <p className="mt-3 text-xs text-muted-foreground">Codice sessione</p>
-          <p className="font-mono text-3xl font-semibold tracking-[0.2em] text-foreground">{code}</p>
-          <p className="mt-2 break-all rounded-md bg-secondary px-2 py-1.5 font-mono text-xs text-foreground">
-            {link}
+          <div className="mt-4 flex justify-center">
+            {link ? (
+              <QRCodeSVG
+                value={link}
+                size={224}
+                level="M"
+                marginSize={4}
+                bgColor="#ffffff"
+                fgColor="#000000"
+                title="QR code per collegarsi alla sessione simulanti"
+                role="img"
+                aria-label="QR code per collegarsi alla sessione simulanti"
+                className="h-auto max-w-full rounded-md"
+              />
+            ) : null}
+          </div>
+          <p className="mt-3 text-center text-sm text-foreground">
+            Inquadra il QR code con la fotocamera del cellulare.
+          </p>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            Codice sessione: <span className="font-mono font-semibold tracking-widest">{code}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={copy}>
@@ -46,8 +64,7 @@ export function SessionCard({ session }: { session: Simulation["session"] }) {
             </Button>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            I simulanti aprono il link, oppure la pagina «simulanti» del sito inserendo il codice.
-            Vedono solo ciò che rendi visibile.
+            Il QR code apre direttamente la sessione. I simulanti vedono solo ciò che rendi visibile.
           </p>
         </>
       ) : (
