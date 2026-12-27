@@ -49,16 +49,19 @@ export function radiopaediaSearchUrl(term: string): string {
   return `https://radiopaedia.org/search?q=${encodeURIComponent(term)}&scope=cases`;
 }
 
-/** Estrae dalle pagine LITFL le immagini a piena risoluzione, senza le miniature ridimensionate. */
+/** Estrae dalle pagine LITFL le immagini cliniche: per ognuna la versione più grande realmente presente nella pagina. */
 export function extractLitflImages(html: string): string[] {
-  const found = html.match(/https:\/\/litfl\.com\/wp-content\/uploads\/[^"'\s)<>]+?\.(?:png|jpe?g|gif|webp)/gi) ?? [];
-  const seen = new Set<string>();
-  const result: string[] = [];
-  for (const raw of found) {
-    const full = raw.replace(/-\d+x\d+(\.[a-z]+)$/i, "$1");
-    if (seen.has(full)) continue;
-    seen.add(full);
-    result.push(full);
+  const found =
+    html.match(/https:\/\/litfl\.com\/wp-content\/uploads\/[^"'\s)<>]+?\.(?:png|jpe?g|gif|webp)/gi) ?? [];
+  const best = new Map<string, { url: string; area: number }>();
+  for (const url of found) {
+    if (/site-icon|logo|LITFL-pb|\/cropped-|avatar/i.test(url)) continue;
+    const size = url.match(/-(\d+)x(\d+)(\.[a-z]+)$/i);
+    const base = size ? url.replace(/-\d+x\d+(\.[a-z]+)$/i, "$1") : url;
+    // Senza suffisso di dimensione è l'originale: vince su ogni miniatura.
+    const area = size ? Number(size[1]) * Number(size[2]) : Number.POSITIVE_INFINITY;
+    const current = best.get(base);
+    if (!current || area > current.area) best.set(base, { url, area });
   }
-  return result.slice(0, 30);
+  return Array.from(best.values(), (entry) => entry.url).slice(0, 30);
 }

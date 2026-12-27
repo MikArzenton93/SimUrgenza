@@ -82,7 +82,7 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
                 item.raw === undefined ? "text-monitor-muted" : STATUS_CLASS[classifyVital(item.key, item.raw)]
               }`}
             >
-              <span className="text-2xl font-semibold leading-none sm:text-3xl">{item.value}</span>
+              <span className="whitespace-nowrap text-2xl font-semibold leading-none sm:text-3xl">{item.value}</span>
               <span className="text-xs text-monitor-muted">{item.unit}</span>
             </div>
           </div>

@@ -201,6 +201,10 @@ export function MediaControl({ sim }: { sim: Simulation }) {
                   alt=""
                   referrerPolicy="no-referrer"
                   loading="lazy"
+                  onError={() => {
+                    setCandidates((list) => list.filter((u) => u !== url));
+                    setImageUrl((current) => (current === url ? "" : current));
+                  }}
                   className="h-16 w-full object-cover"
                 />
               </button>

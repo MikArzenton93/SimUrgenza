@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClinicalCase, Vitals } from "../lib/simulation";
-import { describeSource } from "../lib/media-sources";
+import { describeSource, extractLitflImages } from "../lib/media-sources";
 import { buildTraineeView, revealKey, type SessionState } from "../lib/trainee-view";
 
 const vitals: Vitals = {
@@ -146,5 +146,20 @@ describe("fonti delle immagini", () => {
 
   it("non scambia un dominio simile per la fonte originale", () => {
     expect(describeSource("https://litfl.com.esempio.it/ecg")?.licence).toBeNull();
+  });
+});
+
+describe("immagini trovate in una pagina LITFL", () => {
+  it("sceglie la versione più grande presente e scarta loghi e icone", () => {
+    const html = `
+      <img src="https://litfl.com/wp-content/uploads/2026/11/cropped-site-icon-32x32.png">
+      <img src="https://litfl.com/wp-content/uploads/2018/08/ECG-A-340x120.jpg">
+      <img src="https://litfl.com/wp-content/uploads/2018/08/ECG-A-1024x385.jpg">
+      <a href="https://litfl.com/wp-content/uploads/2018/08/ECG-B.jpg">
+      <img src="https://litfl.com/wp-content/uploads/2018/08/ECG-B-768x272.jpg">`;
+    expect(extractLitflImages(html)).toEqual([
+      "https://litfl.com/wp-content/uploads/2018/08/ECG-A-1024x385.jpg",
+      "https://litfl.com/wp-content/uploads/2018/08/ECG-B.jpg",
+    ]);
   });
 });
