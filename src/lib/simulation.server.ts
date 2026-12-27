@@ -12,10 +12,8 @@ import {
   type StartInput,
   type AdvanceInput,
   type DebriefInput,
-  type PreparedMedia,
 } from "./simulation";
-import { isLitflUrl } from "./media-sources";
-import { findLitflImages } from "./session.server";
+import { EXAM_CATALOG } from "./exam-catalog";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -98,43 +96,24 @@ const DIFFICULTY_TEXT: Record<StartInput["difficulty"], string> = {
     "quadro complesso o subdolamente grave, evoluzione rapida, rischio di arresto se non trattato tempestivamente",
 };
 
-async function prepareCaseMedia(
-  suggestions: ClinicalCase["imagingSuggestions"],
-): Promise<PreparedMedia[]> {
-  const prepared = await Promise.all(
-    suggestions.slice(0, 5).map(async (suggestion): Promise<PreparedMedia | null> => {
-      const sourceUrl = suggestion.sourceUrl.trim();
-      if (!isLitflUrl(sourceUrl)) return null;
-      const page = await findLitflImages(sourceUrl);
-      if (!page.ok) return null;
-      const tokens = suggestion.searchTerm
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter((token) => token.length > 3);
-      const imageUrl =
-        page.images.length === 1
-          ? page.images[0]
-          : page.images.find((url) => tokens.some((token) => url.toLowerCase().includes(token)));
-      if (!imageUrl) return null;
-      return {
-        kind: suggestion.kind,
-        title: suggestion.description,
-        imageUrl,
-        sourceUrl,
-      };
-    }),
-  );
-  return prepared.filter((item): item is PreparedMedia => item !== null);
-}
+/** Elenco della raccolta verificata: il modello sceglie solo tra questi identificativi. */
+const CATALOG_TEXT = EXAM_CATALOG.map((entry) => `${entry.id} — ${entry.kind} — ${entry.finding}`).join("\n");
+
+const CATALOG_RULE = `Raccolta di immagini verificate (identificativo — tipo — reperto):
+${CATALOG_TEXT}`;
 
 export async function generateCase(
   data: StartInput,
-): Promise<ApiResult<ClinicalCase & { preparedMedia: PreparedMedia[] }>> {
+): Promise<ApiResult<ClinicalCase>> {
   const instructions = `Sei un docente esperto di medicina d'emergenza-urgenza che crea casi clinici per simulazioni con specializzandi. Genera un caso realistico, coerente e didatticamente utile, interamente in italiano.
 
 Regole:
 - Il caso deve essere fisiologicamente coerente: parametri vitali, anamnesi e reperti devono essere compatibili tra loro e con il quadro clinico scelto.
 - "presentation" descrive in 3-6 frasi ciò che i simulanti osservano all'arrivo del paziente (aspetto, sintomi riferiti, primi reperti): NON rivelare la diagnosi.
+- "physicalExam" è l'esame obiettivo iniziale secondo XABCDE, con reperti concreti e coerenti con il caso, 1-2 frasi telegrafiche per voce: "x" emorragie massive esterne, "a" vie aeree, "b" respiro (ispezione, auscultazione, lavoro respiratorio), "c" circolo (polsi, cute, refill, toni cardiaci, giugulari), "d" stato neurologico (coscienza, pupille, deficit, glicemia se nota), "e" esposizione (cute, temperatura, addome, arti, segni di trauma). Scrivi sempre ogni voce, anche se negativa (es. "Nessuna emorragia esterna visibile"). Solo reperti, mai la diagnosi.
+- "checklist" elenca da 5 a 12 azioni attese in questo caso, in ordine cronologico, ciascuna spuntabile dal docente quando i simulanti la eseguono: voci brevi (massimo 10 parole), concrete e specifiche del caso (es. "ECG a 12 derivazioni entro 10 minuti", "ASA 300 mg per os"). Riservata al docente.
+- "quickOptions" elenca da 6 a 12 azioni plausibili che i simulanti potrebbero scegliere nei primi minuti di questo caso, massimo 8 parole ciascuna: includi sia scelte corrette sia 2-3 scelte subottimali o errate ma realistiche, senza contrassegnarle. Non ripetere azioni generiche come ossigeno, accesso venoso, monitoraggio, ECG, emogas, RX, ecografia, laboratorio: sono già disponibili.
+- "examMedia" elenca gli identificativi delle immagini della raccolta verificata che corrispondono a ciò che gli esami mostrerebbero in QUESTO paziente all'inizio del caso: un ECG, e una RX, un'ecografia o una TC quando pertinenti. Scegli solo immagini il cui reperto coincide con il caso (anche un esame normale, se è ciò che il paziente avrebbe); se nessuna è adatta per un esame, non inserirla. Non usare un'immagine con un reperto diverso.
 - "resources" elenca esami e risorse disponibili nello scenario (es. ECG 12 derivazioni, emogas arterioso, RX torace, ecografia bedside, TAC, esami di laboratorio, presidi per vie aeree).
 - "laboratoryResults" elenca da 4 a 8 risultati di laboratorio già disponibili, coerenti con il caso: ogni voce contiene esame, valore, unità e, se utile, range di riferimento. Non includere diagnosi o commenti.
 - "bloodGasResults" elenca i valori dell'emogas (pH, PaO₂, PaCO₂, HCO₃⁻, lattati, BE, con unità) solo se l'emogas è clinicamente pertinente al caso; altrimenti lista vuota. Non ripetere questi valori in "laboratoryResults".
@@ -144,7 +123,9 @@ Regole:
 - "rhythm" (massimo 200 caratteri) deve essere coerente con l’ECG descritto nel caso: indica il ritmo esplicito (es. sinusale, fibrillazione atriale, flutter, tachicardia ventricolare, fibrillazione ventricolare, asistolia) e, solo se pertinenti alla singola derivazione monitorizzata, "QRS larghi", "sopraslivellamento ST", "sottoslivellamento ST", "onde T invertite". Non trasferire automaticamente al monitor alterazioni presenti solo in altre derivazioni dell’ECG a 12 derivazioni.
 - Pazienti adulti.
 - Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
-- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${GUIDELINES}`;
+- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${GUIDELINES}
+
+${CATALOG_RULE}`;
 
   const input = JSON.stringify({
     richiesta: "Genera un nuovo caso clinico",
@@ -166,8 +147,7 @@ Regole:
       input,
       schema: clinicalCaseSchema,
     });
-    const preparedMedia = await prepareCaseMedia(result.imagingSuggestions);
-    return { ok: true, data: { ...result, preparedMedia } };
+    return { ok: true, data: result };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -188,10 +168,22 @@ Regole:
 - "caseConcluded": true solo quando il caso è ragionevolmente concluso (diagnosi e trattamento impostati, paziente stabilizzato con destinazione decisa, oppure decesso). In quel caso "conclusionReason" spiega l'esito in 1-2 frasi, altrimenti è una stringa vuota.
 - "patientDeceased": true solo se il paziente muore in questo turno.
 - "instructorNote": breve nota per il docente sulla qualità dell'azione (cosa è stato fatto bene, cosa manca), non rivolta ai simulanti.
-- Tutti i testi in italiano. ${GUIDELINES}`;
+- Se è presente "indicazioneDocente", l'evoluzione di questo turno DEVE seguirla (miglioramento, stabilità, peggioramento, criticità o arresto cardiaco), motivandola in modo clinicamente plausibile; non citare mai l'indicazione nei testi. Se assente, decidi tu in base alle azioni.
+- "nuovaAzione" può essere un elenco di voci spuntate separate da punto e virgola: trattale come azioni eseguite in questo turno.
+- "physicalExam": l'esame obiettivo XABCDE aggiornato allo stato attuale del paziente dopo questo turno (stesse sei voci del caso, 1-2 frasi telegrafiche ciascuna); lascia invariato il testo delle voci che non cambiano.
+- "performedExams": gli esami effettivamente eseguiti in questo turno tra "ecg" (ECG a 12 derivazioni), "emogas", "laboratorio", "rx", "ecografia", "tc"; array vuoto se nessuno.
+- "examMedia": per ogni ECG, RX, ecografia o TC eseguito in questo turno, l'identificativo dell'immagine della raccolta verificata che corrisponde a ciò che l'esame mostra ORA in questo paziente (dopo l'evoluzione); preferisci le immagini già in "caso.examMedia" se il quadro non è cambiato. Se nessuna immagine ha il reperto giusto, non inserirne. Array vuoto se nessun esame di immagine è eseguito.
+- "bloodGas": se in questo turno è eseguito un emogas, i valori attuali (pH, PaO₂, PaCO₂, HCO₃⁻, lattati, BE con unità), una voce per valore; riusa esattamente "caso.bloodGasResults" se il quadro non è cambiato. Altrimenti array vuoto. Non ripetere in "findings" i valori dell'emogas, il referto di ECG o immagini né i risultati di laboratorio già presenti in "caso.laboratoryResults": compariranno al docente come materiale pronto da mostrare.
+- "completedChecklist": gli indici (da 0) delle voci di "caso.checklist" soddisfatte dalle azioni di questo turno e non ancora in "checklistGiaSpuntata".
+- "nextOptions": da 4 a 8 azioni plausibili come prossimo passo nello stato attuale, massimo 8 parole ciascuna, con scelte corrette e 1-2 subottimali non contrassegnate; non ripetere azioni già eseguite né quelle generiche (ossigeno, accesso venoso, monitoraggio, ECG, emogas, RX, ecografia, laboratorio).
+- Tutti i testi in italiano. ${GUIDELINES}
+
+${CATALOG_RULE}`;
 
   const input = JSON.stringify({
     caso: data.clinicalCase,
+    checklistGiaSpuntata: data.checklistDone,
+    ...(data.directive ? { indicazioneDocente: data.directive } : {}),
     parametriAttuali: data.vitals,
     minutiTotaliTrascorsi: data.totalMinutes,
     cronologia: data.history.slice(-15),

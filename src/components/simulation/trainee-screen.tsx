@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { describeSource } from "@/lib/media-sources";
+import { PHYSICAL_EXAM_LABEL, PHYSICAL_EXAM_STEPS } from "@/lib/simulation";
 import { MEDIA_KIND_LABEL, type FeedItem, type TraineeView } from "@/lib/trainee-view";
 import { DebriefView } from "./debrief";
 import { VitalsMonitor } from "./vitals-monitor";
@@ -99,6 +100,7 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
   const others = view.media.filter((m) => m.id !== view.spotlightId);
   const hasVitals = Object.keys(view.vitals).length > 0;
   const feed = [...view.feed].reverse();
+  const examSteps = PHYSICAL_EXAM_STEPS.filter((step) => view.exam[step] !== undefined);
 
   return (
     <div className="min-h-screen bg-background">
@@ -129,15 +131,42 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+        {hasVitals ? (
+          <VitalsMonitor vitals={view.vitals} minutes={view.minutes} />
+        ) : (
+          <section className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">
+            Monitor non collegato: T+{view.minutes} min.
+          </section>
+        )}
+        <div className={examSteps.length > 0 || view.sound ? "grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]" : ""}>
         <div className="space-y-4">
-          {hasVitals ? (
-            <VitalsMonitor vitals={view.vitals} minutes={view.minutes} />
-          ) : (
-            <section className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">
-              Monitor non collegato: T+{view.minutes} min.
+          {examSteps.length > 0 ? (
+            <section aria-label="Esame obiettivo" className="rounded-xl border border-border bg-card p-4">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Stethoscope className="h-4 w-4 text-primary" aria-hidden />
+                Esame obiettivo
+              </h2>
+              <dl className="mt-3 space-y-3">
+                {examSteps.map((step) => (
+                  <div key={step} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3">
+                    <dt
+                      className="grid h-8 w-8 place-content-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
+                      aria-label={PHYSICAL_EXAM_LABEL[step]}
+                    >
+                      {step.toUpperCase()}
+                    </dt>
+                    <dd className="min-w-0">
+                      <p className="text-xs font-semibold text-muted-foreground">{PHYSICAL_EXAM_LABEL[step]}</p>
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                        {view.exam[step]}
+                      </p>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </section>
-          )}
+          ) : null}
           {view.sound && audioEnabled ? (
             <div className="rounded-xl border border-primary/30 bg-accent p-3 text-sm text-foreground">
               <p className="flex items-center gap-2">
@@ -166,7 +195,7 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
             </div>
           ) : null}
 
-          {feed.length === 0 && view.media.length === 0 ? (
+          {feed.length === 0 && view.media.length === 0 && examSteps.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">
               Il caso è iniziato. Le informazioni compariranno qui man mano che il docente le rende
               disponibili.
@@ -195,6 +224,7 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
               </p>
             </article>
           ))}
+        </div>
         </div>
       </main>
     </div>
@@ -225,6 +255,7 @@ function MediaFigure({ item, large = false }: { item: TraineeView["media"][numbe
           {source?.licence ? ` (${source.licence})` : ""}
           <ExternalLink className="h-3 w-3" aria-hidden />
         </a>
+        {item.credit ? <p className="mt-0.5 text-xs text-muted-foreground">{item.credit}</p> : null}
       </figcaption>
     </figure>
   );

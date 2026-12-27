@@ -38,6 +38,10 @@ export function describeSource(sourceUrl: string): MediaSource | null {
   if (hostMatches(url.hostname, "radiopaedia.org")) {
     return { name: "Radiopaedia.org", licence: "CC BY-NC-SA 3.0" };
   }
+  if (hostMatches(url.hostname, "wikimedia.org")) {
+    // La licenza varia per ogni file: è indicata nei crediti dell'immagine.
+    return { name: "Wikimedia Commons", licence: null };
+  }
   return { name: url.hostname.replace(/^www\./, ""), licence: null };
 }
 

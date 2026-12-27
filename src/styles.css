@@ -165,6 +165,8 @@
   --color-monitor-foreground: var(--monitor-foreground);
   --color-monitor-muted: var(--monitor-muted);
   --color-monitor-line: var(--monitor-line);
+  --color-monitor-panel: var(--monitor-panel);
+  --color-monitor-bezel: var(--monitor-bezel);
   --color-vital-normal: var(--vital-normal);
   --color-vital-warning: var(--vital-warning);
   --color-vital-critical: var(--vital-critical);
@@ -185,7 +187,14 @@
   --monitor: oklch(0.17 0.02 230);
   --monitor-foreground: oklch(0.92 0.02 200);
   --monitor-muted: oklch(0.62 0.03 220);
-  --monitor-line: oklch(1 0 0 / 10%);
+  --monitor-line: oklch(1 0 0 / 14%);
+  --monitor-panel: oklch(0.11 0.01 230);
+  --monitor-bezel: oklch(0.32 0.02 240);
+  --monitor-ecg: oklch(0.86 0.24 145);
+  --monitor-spo2: oklch(0.86 0.13 205);
+  --monitor-co2: oklch(0.9 0.17 100);
+  --monitor-pressure: oklch(0.82 0.12 20);
+  --monitor-resp: oklch(0.95 0.01 230);
   --vital-normal: oklch(0.78 0.17 155);
   --vital-warning: oklch(0.82 0.16 85);
   --vital-critical: oklch(0.68 0.2 25);
@@ -226,5 +235,22 @@
   .ecg-trace {
     animation: none;
     stroke-dashoffset: 0;
+  }
+}
+
+/* Allarme del monitor: bordo lampeggiante per i valori critici. */
+@keyframes monitor-alarm {
+  50% {
+    border-color: transparent;
+  }
+}
+
+.monitor-alarm {
+  animation: monitor-alarm 1s step-end infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monitor-alarm {
+    animation: none;
   }
 }

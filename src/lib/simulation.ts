@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EXAM_CATALOG_IDS } from "./exam-catalog";
 
 export const patientSexSchema = z.enum(["Maschio", "Femmina"]);
 export type PatientSex = z.infer<typeof patientSexSchema>;
@@ -38,13 +39,35 @@ export const startInputSchema = z.object({
 
 export const imagingKindSchema = z.enum(["ecg", "rx", "ecografia", "tc", "altro"]);
 
-export const preparedMediaSchema = z.object({
-  kind: imagingKindSchema,
-  title: z.string(),
-  imageUrl: z.string().url(),
-  sourceUrl: z.string().url(),
+/** Esami che, quando richiesti dai simulanti, fanno comparire al docente il materiale pronto da mostrare. */
+export const EXAM_KINDS = ["ecg", "emogas", "laboratorio", "rx", "ecografia", "tc"] as const;
+export const examKindSchema = z.enum(EXAM_KINDS);
+export type ExamKind = z.infer<typeof examKindSchema>;
+
+/** Immagini scelte solo dalla raccolta verificata: il modello non può inventare indirizzi. */
+const catalogIdSchema = z.enum(EXAM_CATALOG_IDS);
+
+/** Esame obiettivo secondo lo schema XABCDE. */
+export const PHYSICAL_EXAM_STEPS = ["x", "a", "b", "c", "d", "e"] as const;
+export type PhysicalExamStep = (typeof PHYSICAL_EXAM_STEPS)[number];
+export const PHYSICAL_EXAM_LABEL: Record<PhysicalExamStep, string> = {
+  x: "Emorragie massive esterne",
+  a: "Vie aeree",
+  b: "Respiro",
+  c: "Circolo",
+  d: "Stato neurologico",
+  e: "Esposizione",
+};
+export const physicalExamSchema = z.object({
+  x: z.string(),
+  a: z.string(),
+  b: z.string(),
+  c: z.string(),
+  d: z.string(),
+  e: z.string(),
 });
-export type PreparedMedia = z.infer<typeof preparedMediaSchema>;
+export type PhysicalExam = z.infer<typeof physicalExamSchema>;
+export const EMPTY_PHYSICAL_EXAM: PhysicalExam = { x: "", a: "", b: "", c: "", d: "", e: "" };
 
 export const vitalsSchema = z.object({
   heartRate: z.number(),
@@ -65,6 +88,10 @@ export const clinicalCaseSchema = z.object({
   patientSex: patientSexSchema,
   patientHistory: z.string(),
   presentation: z.string(),
+  physicalExam: physicalExamSchema,
+  checklist: z.array(z.string()).min(5).max(12),
+  quickOptions: z.array(z.string()).min(6).max(12),
+  examMedia: z.array(catalogIdSchema).max(8),
   laboratoryResults: z.array(z.string()).min(4).max(8),
   // Obbligatorio: lo schema strict del modello rifiuta le chiavi facoltative.
   bloodGasResults: z.array(z.string()).max(8),
@@ -94,6 +121,11 @@ const clinicalCaseInputSchema = clinicalCaseSchema.extend({
   vitals: vitalsInputSchema,
   laboratoryResults: z.array(z.string()).default([]),
   bloodGasResults: z.array(z.string()).default([]),
+  // I casi aperti prima di checklist, opzioni rapide ed esame obiettivo restano utilizzabili.
+  physicalExam: physicalExamSchema.default(EMPTY_PHYSICAL_EXAM),
+  checklist: z.array(z.string()).default([]),
+  quickOptions: z.array(z.string()).default([]),
+  examMedia: z.array(z.string()).default([]),
 });
 
 export const conditionSchema = z.enum([
@@ -113,6 +145,12 @@ export const turnResultSchema = z.object({
   caseConcluded: z.boolean(),
   conclusionReason: z.string(),
   instructorNote: z.string(),
+  physicalExam: physicalExamSchema,
+  performedExams: z.array(examKindSchema),
+  examMedia: z.array(catalogIdSchema).max(4),
+  bloodGas: z.array(z.string()).max(8),
+  completedChecklist: z.array(z.number()),
+  nextOptions: z.array(z.string()).max(10),
 });
 
 export const turnHistorySchema = z.object({
@@ -138,6 +176,10 @@ export const advanceInputSchema = z.object({
   vitals: vitalsInputSchema,
   history: z.array(turnHistorySchema).max(60),
   action: z.string().min(1).max(2000),
+  /** Indicazione riservata del docente sull'andamento: non viene mai mostrata ai simulanti. */
+  directive: z.string().max(300).optional(),
+  /** Voci della checklist già spuntate (indici). */
+  checklistDone: z.array(z.number()).max(20).default([]),
   totalMinutes: z.number(),
 });
 

@@ -12,7 +12,9 @@ import { SoundControl } from "@/components/simulation/sound-control";
 import { revealKey } from "@/lib/trainee-view";
 import { SetupForm } from "@/components/simulation/setup-form";
 import { Timeline } from "@/components/simulation/timeline";
-import { ActionPanel } from "@/components/simulation/action-panel";
+import { ActionPanel, CaseChecklist } from "@/components/simulation/action-panel";
+import { ExamControl } from "@/components/simulation/exam-control";
+import { ReadyExams } from "@/components/simulation/ready-exams";
 import { InstructorPanel } from "@/components/simulation/instructor-panel";
 import { DebriefView } from "@/components/simulation/debrief";
 import { useSimulation, type Simulation } from "@/hooks/use-simulation";
@@ -176,12 +178,11 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
                 {caseData.patientHistory}
               </p>
             </section>
+            <ExamControl sim={sim} />
             <Timeline events={sim.events} revealed={sim.revealed} onReveal={sim.setRevealedKeys} />
-            <ActionPanel
-              pending={sim.advancing}
-              disabled={sim.conclusion !== null}
-              onSubmit={sim.submitAction}
-            />
+            <ReadyExams sim={sim} />
+            <CaseChecklist sim={sim} />
+            <ActionPanel sim={sim} />
             <MessageBox onSend={sim.sendMessage} />
           </div>
           <div className="space-y-4">

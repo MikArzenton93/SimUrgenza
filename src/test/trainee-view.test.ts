@@ -28,6 +28,17 @@ const caseData: ClinicalCase = {
   patientSex: "Femmina",
   patientHistory: "Diabete tipo 2, ipertensione.",
   presentation: "Paziente confusa, febbrile, ipotesa.",
+  physicalExam: {
+    x: "Nessuna emorragia esterna",
+    a: "Vie aeree pervie",
+    b: "Tachipnea, crepitii basali",
+    c: "Cute marezzata, refill 4 secondi",
+    d: "Confusa, pupille isocoriche",
+    e: "Dolorabilità al fianco destro",
+  },
+  checklist: ["Emocolture", "Antibiotico entro un'ora", "Lattati", "Fluidi", "Catetere vescicale"],
+  quickOptions: ["Emocolture", "Ceftriaxone 2 g ev", "Noradrenalina", "Furosemide", "Paracetamolo", "TC addome"],
+  examMedia: [],
   bloodGasResults: [],
   laboratoryResults: [
     "Lattati 4,8 mmol/L",

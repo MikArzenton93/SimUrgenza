@@ -86,6 +86,9 @@ export function MediaControl({ sim }: { sim: Simulation }) {
                     <p className="truncate text-sm font-medium text-foreground">
                       {MEDIA_KIND_LABEL[item.kind]} · {item.title}
                     </p>
+                    {item.note ? (
+                      <p className="text-xs leading-snug text-foreground">Reperto: {item.note}</p>
+                    ) : null}
                     <a
                       href={item.sourceUrl}
                       target="_blank"

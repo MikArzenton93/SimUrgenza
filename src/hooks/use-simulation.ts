@@ -7,7 +7,16 @@ import {
   advanceSimulation,
   debriefSimulation,
 } from "@/lib/simulation.functions";
-import type { ClinicalCase, Vitals, TurnHistory, Debrief, StartInput } from "@/lib/simulation";
+import type {
+  ClinicalCase,
+  Vitals,
+  TurnHistory,
+  Debrief,
+  StartInput,
+  PhysicalExamStep,
+} from "@/lib/simulation";
+import { catalogMediaItem, planExamMaterial, type ReadyExam } from "@/lib/exam-ready";
+import type { ComposedTurn } from "@/lib/quick-actions";
 import {
   buildTraineeView,
   revealKey,
@@ -47,7 +56,16 @@ export function useSimulation() {
   const [playing, setPlaying] = useState<PlayingSound | null>(null);
   const [monitorBeep, setMonitorBeep] = useState(false);
   const [debriefShared, setDebriefShared] = useState(false);
+  // Checklist del caso, opzioni rapide ed esami pronti da mostrare: tutto riservato al docente.
+  const [checklistDone, setChecklistDone] = useState<number[]>([]);
+  const [checklistSent, setChecklistSent] = useState<number[]>([]);
+  const [caseOptions, setCaseOptions] = useState<string[]>([]);
+  const [readyExams, setReadyExams] = useState<ReadyExam[]>([]);
+  const [autoShowExams, setAutoShowExams] = useState(false);
   const nextId = useRef(1);
+  // Stato più recente per i risultati che arrivano mentre il docente continua a lavorare.
+  const latest = useRef({ caseData, media, revealed, autoShowExams, checklistDone });
+  latest.current = { caseData, media, revealed, autoShowExams, checklistDone };
 
   const view = useMemo(() => {
     if (phase === "setup" || !caseData || !vitals) return null;
@@ -97,6 +115,10 @@ export function useSimulation() {
     setPlaying(null);
     setMonitorBeep(false);
     setDebriefShared(false);
+    setChecklistDone([]);
+    setChecklistSent([]);
+    setCaseOptions([]);
+    setReadyExams([]);
   }
 
   const startMutation = useMutation({
@@ -112,12 +134,13 @@ export function useSimulation() {
       clearCaseState();
       setConfig(input);
       setCaseData(result.data);
+      // Le immagini scelte dalla raccolta verificata sono già pronte, ma nascoste.
       setMedia(
-        (result.data.preparedMedia ?? []).map((item) => ({
-          ...item,
-          id: `m${nextId.current++}`,
-        })),
+        (result.data.examMedia ?? [])
+          .map(catalogMediaItem)
+          .filter((item): item is MediaItem => item !== null),
       );
+      setCaseOptions(result.data.quickOptions ?? []);
       setVitals(result.data.vitals);
       setEvents([{ id: nextId.current++, type: "inizio", narrative: result.data.presentation }]);
       setPhase("running");
@@ -126,20 +149,56 @@ export function useSimulation() {
   });
 
   const advanceMutation = useMutation({
-    mutationFn: (action: string) => {
+    mutationFn: (turn: ComposedTurn) => {
       if (!caseData || !vitals) throw new Error("Nessun caso attivo");
       return advance({
-        data: { clinicalCase: caseData, vitals, history, action, totalMinutes },
+        data: {
+          clinicalCase: caseData,
+          vitals,
+          history,
+          action: turn.action,
+          ...(turn.directive ? { directive: turn.directive } : {}),
+          checklistDone,
+          totalMinutes,
+        },
       });
     },
-    onSuccess: (result, action) => {
+    onSuccess: (result, composed) => {
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       const turn = result.data;
+      const action = composed.action;
+      const minute = totalMinutes + Math.round(turn.minutesElapsed);
+      const current = latest.current;
       setVitals(turn.vitals);
-      setTotalMinutes((m) => m + Math.round(turn.minutesElapsed));
+      setTotalMinutes(minute);
+      if (current.caseData) {
+        const plan = planExamMaterial(
+          { caseData: current.caseData, media: current.media, revealed: current.revealed, minute },
+          turn,
+        );
+        setMedia(plan.media);
+        setCaseData((data) =>
+          data ? { ...data, physicalExam: turn.physicalExam, bloodGasResults: plan.bloodGasResults } : data,
+        );
+        if (current.autoShowExams) {
+          const keys = plan.ready.flatMap((exam) => exam.keys);
+          setRevealed((r) => [...r, ...keys.filter((key) => !r.includes(key))]);
+          setReadyExams((list) => [...list, ...plan.ready.filter((exam) => exam.keys.length === 0)]);
+        } else {
+          setReadyExams((list) => [...list, ...plan.ready]);
+        }
+        const total = current.caseData.checklist?.length ?? 0;
+        const completed = turn.completedChecklist.filter((i) => Number.isInteger(i) && i >= 0 && i < total);
+        setChecklistDone((done) => [...done, ...completed.filter((i) => !done.includes(i))]);
+        // Le voci spuntate fino all'invio sono già state comunicate al simulatore.
+        setChecklistSent((sent) =>
+          Array.from(new Set([...sent, ...current.checklistDone, ...completed])),
+        );
+      }
+      if (turn.nextOptions.length > 0) setCaseOptions(turn.nextOptions);
       setHistory((h) => [
         ...h,
         {
@@ -156,6 +215,7 @@ export function useSimulation() {
           id: nextId.current++,
           type: "azione",
           action,
+          ...(composed.directive ? { directive: composed.directive } : {}),
           narrative: turn.narrative,
           findings: turn.findings,
           condition: turn.condition,
@@ -254,6 +314,32 @@ export function useSimulation() {
     });
   }
 
+  function toggleChecklist(index: number) {
+    const done = checklistDone.includes(index);
+    setChecklistDone((list) => (done ? list.filter((i) => i !== index) : [...list, index]));
+    if (done) setChecklistSent((list) => list.filter((i) => i !== index));
+  }
+
+  function updateExam(step: PhysicalExamStep, value: string) {
+    setCaseData((current) =>
+      current ? { ...current, physicalExam: { ...current.physicalExam, [step]: value } } : current,
+    );
+  }
+
+  /** Mostra ai simulanti il materiale di un esame richiesto e lo toglie da quelli in attesa. */
+  function showReadyExam(id: string) {
+    const exam = readyExams.find((item) => item.id === id);
+    if (!exam) return;
+    setRevealedKeys(exam.keys, true);
+    const lastMedia = [...exam.keys].reverse().find((key) => key.startsWith("media:"));
+    if (lastMedia) setSpotlightId(lastMedia.slice("media:".length));
+    setReadyExams((list) => list.filter((item) => item.id !== id));
+  }
+
+  function dismissReadyExam(id: string) {
+    setReadyExams((list) => list.filter((item) => item.id !== id));
+  }
+
   function addMedia(item: Omit<MediaItem, "id">) {
     setMedia((m) => [...m, { ...item, id: `m${nextId.current++}` }]);
   }
@@ -324,6 +410,16 @@ export function useSimulation() {
     stopSound: () => setPlaying(null),
     setMonitorBeep,
     setDebriefShared,
+    checklistDone,
+    checklistSent,
+    caseOptions,
+    readyExams,
+    autoShowExams,
+    setAutoShowExams,
+    toggleChecklist,
+    updateExam,
+    showReadyExam,
+    dismissReadyExam,
   };
 }
 

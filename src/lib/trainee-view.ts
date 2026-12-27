@@ -2,6 +2,9 @@ import { z } from "zod";
 import {
   debriefSchema,
   formatPatientSex,
+  PHYSICAL_EXAM_STEPS,
+  physicalExamSchema,
+  type PhysicalExamStep,
   vitalsSchema,
   type ClinicalCase,
   type Condition,
@@ -39,6 +42,8 @@ export type SimEvent =
       id: number;
       type: "azione";
       action: string;
+      /** Indicazione riservata del docente sull'andamento: mai inviata ai simulanti. */
+      directive?: string;
       narrative: string;
       findings: string[];
       condition: Condition;
@@ -53,6 +58,10 @@ export interface MediaItem {
   title: string;
   imageUrl: string;
   sourceUrl: string;
+  /** Reperto atteso, visibile solo al docente. */
+  note?: string;
+  /** Autore e licenza, mostrati anche ai simulanti quando la fonte li richiede. */
+  credit?: string;
 }
 
 export interface SoundItem {
@@ -65,7 +74,7 @@ export interface SoundItem {
   credit?: string;
 }
 
-/** Un suono è riproducibile se è un indirizzo https oppure un file della raccolta ospitato dal sito. */
+/** Un file (suono o immagine) è utilizzabile se è un indirizzo https oppure un file della raccolta ospitato dal sito. */
 export function isPlayableSoundUrl(url: string): boolean {
   if (url.startsWith("/__l5e/assets-v1/")) return !url.includes("..");
   try {
@@ -90,6 +99,7 @@ export const revealKey = {
   media: (mediaId: string) => `media:${mediaId}`,
   lab: (index: number) => `lab:${index}`,
   bloodGas: (index: number) => `gas:${index}`,
+  exam: (step: PhysicalExamStep) => `exam:${step}`,
 };
 
 export interface SessionState {
@@ -120,6 +130,8 @@ export const traineeViewSchema = z.object({
   patient: z.object({ name: z.string().max(200), age: z.number(), sex: z.string().max(40) }),
   minutes: z.number(),
   vitals: vitalsSchema.partial(),
+  /** Esame obiettivo XABCDE: solo le voci rivelate. */
+  exam: physicalExamSchema.partial(),
   feed: z.array(feedItemSchema).max(400),
   media: z
     .array(
@@ -127,8 +139,10 @@ export const traineeViewSchema = z.object({
         id: z.string().max(60),
         kind: z.enum(MEDIA_KINDS),
         title: z.string().max(200),
-        imageUrl: z.string().url().max(1000),
+        // Indirizzo https oppure immagine della raccolta ospitata dal sito.
+        imageUrl: z.string().max(1000).refine(isPlayableSoundUrl),
         sourceUrl: z.string().url().max(1000),
+        credit: z.string().max(300).optional(),
       }),
     )
     .max(40),
@@ -210,7 +224,23 @@ export function buildTraineeView(state: SessionState): TraineeView {
   if (visible.has("temperature")) vitals.temperature = state.vitals.temperature;
   if (visible.has("rhythm")) vitals.rhythm = state.vitals.rhythm;
 
-  const media = state.media.filter((m) => state.revealed.includes(revealKey.media(m.id)));
+  const exam: TraineeView["exam"] = {};
+  for (const step of PHYSICAL_EXAM_STEPS) {
+    const text = state.caseData.physicalExam?.[step]?.trim();
+    if (text && state.revealed.includes(revealKey.exam(step))) exam[step] = text;
+  }
+
+  // Al simulante arrivano solo titolo, immagine, fonte e crediti: mai il reperto atteso.
+  const media = state.media
+    .filter((m) => state.revealed.includes(revealKey.media(m.id)))
+    .map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      title: m.title,
+      imageUrl: m.imageUrl,
+      sourceUrl: m.sourceUrl,
+      ...(m.credit ? { credit: m.credit } : {}),
+    }));
   const spotlightId = media.some((m) => m.id === state.spotlightId) ? state.spotlightId : null;
 
   const playingSound = state.playing
@@ -225,6 +255,7 @@ export function buildTraineeView(state: SessionState): TraineeView {
     },
     minutes: state.totalMinutes,
     vitals,
+    exam,
     feed,
     media,
     spotlightId,

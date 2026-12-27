@@ -91,6 +91,12 @@ export function Timeline({
                 Decisione del team
               </div>
               <p className="whitespace-pre-line text-sm text-foreground">{event.action}</p>
+              {event.directive ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  <span className="font-semibold">Andamento scelto dal docente: </span>
+                  {event.directive}
+                </p>
+              ) : null}
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
               <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
