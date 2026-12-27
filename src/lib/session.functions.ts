@@ -6,7 +6,7 @@ import {
   createSession,
   createSoundUpload,
   findLitflImages,
-  searchCommonsUltrasound,
+  searchPocusUltrasound,
   getSoundUrl,
   publishView,
   readView,
@@ -47,7 +47,7 @@ export const searchUltrasoundImages = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z.object({ query: z.string().trim().min(2).max(120) }).parse(d),
   )
-  .handler(async ({ data }) => searchCommonsUltrasound(data.query));
+  .handler(async ({ data }) => searchPocusUltrasound(data.query));
 
 export const searchLitflPage = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>

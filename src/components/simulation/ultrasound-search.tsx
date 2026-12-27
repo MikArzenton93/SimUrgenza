@@ -50,7 +50,7 @@ export function UltrasoundSearch({ sim }: { sim: Simulation }) {
         Cerca ecografie live
       </h2>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        Cerca online su Wikimedia Commons. Scegli un risultato per aggiungerlo e mostrarlo subito; il titolo per i simulanti resta neutro.
+        Cerca su The POCUS Atlas (anche clip animate). Scegli un risultato per aggiungerlo e mostrarlo subito; il titolo per i simulanti resta neutro.
       </p>
       <form
         className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2"
@@ -63,7 +63,7 @@ export function UltrasoundSearch({ sim }: { sim: Simulation }) {
           aria-label="Cerca ecografie online"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Es. versamento pericardico"
+          placeholder="Es. versamento pericardico / pericardial effusion"
           maxLength={120}
           className="h-9"
         />

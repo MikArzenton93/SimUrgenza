@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClinicalCase, Vitals } from "../lib/simulation";
-import { describeSource, extractLitflImages } from "../lib/media-sources";
+import { describeSource, extractLitflImages, pocusSearchResults, pocusSearchTerm } from "../lib/media-sources";
 import { LIBRARY_SOUND_ITEMS, SOUND_LIBRARY } from "../lib/sound-library";
 import {
   buildTraineeView,
@@ -236,6 +236,20 @@ describe("raccolta di suoni", () => {
 });
 
 describe("fonti delle immagini", () => {
+  it("usa The POCUS Atlas con fonte originale e clip reali, scartando domini esterni", () => {
+    const imageUrl = "https://images.squarespace-cdn.com/content/v1/example/effusion.gif/";
+    const results = pocusSearchResults({ items: [
+      { title: "Effusion", itemUrl: "/pericardial-disease/effusion", imageUrl },
+      { title: "Esterno", itemUrl: "https://example.com/case", imageUrl },
+      { title: "Senza immagine", itemUrl: "/case" },
+    ] });
+    expect(results).toHaveLength(1);
+    expect(results[0]?.sourceUrl).toBe("https://www.thepocusatlas.com/pericardial-disease/effusion");
+    expect(results[0]?.imageUrl).toBe(imageUrl);
+    expect(describeSource(results[0]?.sourceUrl ?? "")?.name).toBe("The POCUS Atlas");
+    expect(pocusSearchTerm("versamento pericardico")).toBe("pericardial effusion");
+  });
+
   it("riconosce LITFL e Radiopaedia con la loro licenza", () => {
     expect(describeSource("https://litfl.com/inferior-stemi-ecg-library/")).toEqual({
       name: "Life in the Fast Lane (LITFL)",

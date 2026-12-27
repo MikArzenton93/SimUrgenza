@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /** Regole sulle fonti delle immagini cliniche mostrate ai simulanti. */
 
 export interface MediaSource {
@@ -12,6 +14,48 @@ export interface LiveImageResult {
   imageUrl: string;
   sourceUrl: string;
   credit?: string;
+}
+
+export const pocusSearchSchema = z.object({
+  items: z.array(z.object({
+    title: z.string(),
+    itemUrl: z.string(),
+    imageUrl: z.string().optional(),
+  })),
+});
+
+export function pocusSearchTerm(query: string): string {
+  const translations: Record<string, string> = {
+    "versamento pericardico": "pericardial effusion",
+    "tamponamento cardiaco": "tamponade",
+    "edema polmonare": "pulmonary edema",
+    "versamento pleurico": "pleural effusion",
+    "pneumotorace": "pneumothorax",
+    "embolia polmonare": "pulmonary embolism",
+    "colecistite": "cholecystitis",
+    "idronefrosi": "hydronephrosis",
+  };
+  return translations[query.trim().toLowerCase()] ?? query.trim();
+}
+
+export function pocusSearchResults(data: z.infer<typeof pocusSearchSchema>): LiveImageResult[] {
+  const results: LiveImageResult[] = [];
+  for (const item of data.items) {
+    if (!item.imageUrl) continue;
+    try {
+      const source = new URL(item.itemUrl, "https://www.thepocusatlas.com");
+      const image = new URL(item.imageUrl);
+      if (source.protocol !== "https:" || source.hostname !== "www.thepocusatlas.com") continue;
+      if (image.protocol !== "https:" || image.hostname !== "images.squarespace-cdn.com") continue;
+      // Solo immagini/clip dell'atlante, non loghi o articoli senza materiale ecografico.
+      if (!/\.(gif|png|jpe?g|webp)(?:\/|$)/i.test(image.pathname)) continue;
+      results.push({ title: item.title.slice(0, 300), imageUrl: image.href, sourceUrl: source.href,
+        credit: "The POCUS Atlas · autore e attribuzione nella scheda originale" });
+    } catch {
+      // Scarta indirizzi non validi senza interrompere la ricerca.
+    }
+  }
+  return results.slice(0, 12);
 }
 
 function parseHttps(value: string): URL | null {
@@ -49,6 +93,9 @@ export function describeSource(sourceUrl: string): MediaSource | null {
   if (hostMatches(url.hostname, "wikimedia.org")) {
     // La licenza varia per ogni file: è indicata nei crediti dell'immagine.
     return { name: "Wikimedia Commons", licence: null };
+  }
+  if (hostMatches(url.hostname, "thepocusatlas.com")) {
+    return { name: "The POCUS Atlas", licence: null };
   }
   return { name: url.hostname.replace(/^www\./, ""), licence: null };
 }
