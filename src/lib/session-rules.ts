@@ -10,10 +10,22 @@ export function isSessionExpired(updatedAt: string, now: number = Date.now()): b
   return new Date(updatedAt).getTime() <= now - SESSION_TTL_MS;
 }
 
-/** Un link audio non supera le 12 ore né il tempo residuo della sessione. */
-export function soundLinkLifetime(updatedAt: string, now: number = Date.now()): number {
-  const remaining = Math.floor((Date.parse(updatedAt) + SESSION_TTL_MS - now) / 1000);
-  return Number.isFinite(remaining) ? Math.max(0, Math.min(12 * 60 * 60, remaining)) : 0;
+const SESSION_SOUND_URL = /^\/api\/public\/session-sound\?c=([A-Z0-9]{6})&f=([a-f0-9]{24}\.[a-z0-9]{2,5})$/;
+
+/**
+ * Indirizzo con cui i simulanti ascoltano un suono caricato dal docente: passa dal sito,
+ * che lo serve solo mentre quel suono è in riproduzione nella sessione.
+ */
+export function sessionSoundUrl(path: string): string | null {
+  const [code, file, ...rest] = path.split("/");
+  const url = `/api/public/session-sound?c=${code ?? ""}&f=${file ?? ""}`;
+  return rest.length === 0 && SESSION_SOUND_URL.test(url) ? url : null;
+}
+
+/** Percorso del file nel deposito audio, se l'indirizzo è quello di un suono di sessione. */
+export function sessionSoundPath(url: string): string | null {
+  const match = SESSION_SOUND_URL.exec(url);
+  return match ? `${match[1]}/${match[2]}` : null;
 }
 
 /** Soli formati audio accettati per i suoni caricati dal docente (il bucket accetta solo audio fino a 15 MB). */

@@ -16,8 +16,8 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { requestSoundUpload, requestSoundUrl } from "@/lib/session.functions";
-import { audioExtension } from "@/lib/session-rules";
+import { removeSoundUpload, requestSoundUpload } from "@/lib/session.functions";
+import { audioExtension, sessionSoundPath, sessionSoundUrl } from "@/lib/session-rules";
 import {
   SOUND_GROUP_LABEL,
   SOUND_LIBRARY,
@@ -62,7 +62,7 @@ function usePreview() {
 /** Suoni e rumori del paziente: il docente li carica e li fa partire sui dispositivi dei simulanti. */
 export function SoundControl({ sim }: { sim: Simulation }) {
   const requestUpload = useServerFn(requestSoundUpload);
-  const requestUrl = useServerFn(requestSoundUrl);
+  const removeUpload = useServerFn(removeSoundUpload);
   const inputRef = useRef<HTMLInputElement>(null);
   const credentials = sim.session.credentials;
   const preview = usePreview();
@@ -81,9 +81,9 @@ export function SoundControl({ sim }: { sim: Simulation }) {
         .from("sim-audio")
         .uploadToSignedUrl(slot.path, slot.token, file, { contentType: file.type });
       if (error) throw new Error("Caricamento non riuscito. Riprova.");
-      const link = await requestUrl({ data: { ...credentials, path: slot.path } });
-      if (!link.ok) throw new Error("Caricamento non riuscito. Riprova.");
-      return { title: file.name.replace(/\.[^.]+$/, ""), url: link.url };
+      const url = sessionSoundUrl(slot.path);
+      if (!url) throw new Error("Caricamento non riuscito. Riprova.");
+      return { title: file.name.replace(/\.[^.]+$/, ""), url };
     },
     onSuccess: ({ title, url }) => sim.addSound(title, url),
     onError: (err) => toast.error(err instanceof Error ? err.message : "Caricamento non riuscito."),
@@ -244,7 +244,14 @@ export function SoundControl({ sim }: { sim: Simulation }) {
                     variant="ghost"
                     className="h-7 px-2"
                     aria-label={`Elimina suono: ${sound.title}`}
-                    onClick={() => sim.removeSound(sound.id)}
+                    onClick={() => {
+                      sim.removeSound(sound.id);
+                      if (credentials && sessionSoundPath(sound.url)) {
+                        void removeUpload({ data: { ...credentials, url: sound.url } }).catch(
+                          () => undefined,
+                        );
+                      }
+                    }}
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                   </Button>

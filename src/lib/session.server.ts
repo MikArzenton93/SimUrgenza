@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
 import { extractLitflImages, pocusSearchSchema, pocusSearchTerm, pocusSearchResults, type LiveImageResult } from "./media-sources";
-import { sessionCutoff, soundLinkLifetime } from "./session-rules";
+import { sessionCutoff, sessionSoundPath, sessionSoundUrl } from "./session-rules";
 import { traineeViewSchema, type TraineeView } from "./trainee-view";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -146,31 +146,41 @@ export async function createSoundUpload(
   return { ok: true, path: data.path, token: data.token };
 }
 
-export async function getSoundUrl(
-  code: string,
-  hostToken: string,
-  path: string,
-): Promise<{ ok: true; url: string } | { ok: false }> {
-  if (!path.startsWith(`${code}/`) || path.includes("..")) return { ok: false };
-  const hash = await sha256(hostToken);
-  const { data: session } = await supabaseAdmin
-    .from("sim_sessions")
-    .select("updated_at")
-    .eq("code", code)
-    .eq("host_token_hash", hash)
-    .gt("updated_at", sessionCutoff())
-    .maybeSingle();
-  if (!session) return { ok: false };
-  const expiresIn = soundLinkLifetime(session.updated_at);
-  if (expiresIn <= 0) return { ok: false };
+/** Durata del link interno al deposito: lo usa solo il server per leggere il file, non esce mai dal sito. */
+const INTERNAL_LINK_SECONDS = 30;
+
+/**
+ * Un suono caricato si può ascoltare solo mentre il docente lo sta riproducendo in una sessione
+ * non scaduta: appena lo ferma o lo elimina, l'indirizzo dato ai simulanti non restituisce più nulla.
+ */
+export async function signPlayingSound(code: string, file: string): Promise<string | null> {
+  const url = sessionSoundUrl(`${code}/${file}`);
+  const path = url ? sessionSoundPath(url) : null;
+  if (!url || !path) return null;
+  const session = await readView(code);
+  if (!session.found || session.view?.sound?.url !== url) return null;
   const { data, error } = await supabaseAdmin.storage
     .from(AUDIO_BUCKET)
-    .createSignedUrl(path, expiresIn);
+    .createSignedUrl(path, INTERNAL_LINK_SECONDS);
   if (error || !data) {
-    console.error("link suono", error);
-    return { ok: false };
+    console.error("lettura suono", error);
+    return null;
   }
-  return { ok: true, url: data.signedUrl };
+  return data.signedUrl;
+}
+
+/** Il docente che elimina un suono caricato ne cancella anche il file. */
+export async function deleteSound(
+  code: string,
+  hostToken: string,
+  url: string,
+): Promise<{ ok: boolean }> {
+  const path = sessionSoundPath(url);
+  if (!path || !path.startsWith(`${code}/`)) return { ok: false };
+  if (!(await isHost(code, hostToken))) return { ok: false };
+  const { error } = await supabaseAdmin.storage.from(AUDIO_BUCKET).remove([path]);
+  if (error) console.error("eliminazione suono", error);
+  return { ok: !error };
 }
 
 export async function searchPocusUltrasound(

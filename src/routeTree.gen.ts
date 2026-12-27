@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SimulantiRouteImport } from './routes/simulanti'
+import { Route as ApiPublicSessionSoundRouteImport } from './routes/api/public/session-sound'
 import { Route as ApiPublicCronCleanupSessionsRouteImport } from './routes/api/public/cron/cleanup-sessions'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const SimulantiRoute = SimulantiRouteImport.update({
   path: '/simulanti',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicSessionSoundRoute = ApiPublicSessionSoundRouteImport.update({
+  id: '/api/public/session-sound',
+  path: '/api/public/session-sound',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronCleanupSessionsRoute =
   ApiPublicCronCleanupSessionsRouteImport.update({
     id: '/api/public/cron/cleanup-sessions',
@@ -33,30 +39,47 @@ const ApiPublicCronCleanupSessionsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/simulanti': typeof SimulantiRoute
+  '/api/public/session-sound': typeof ApiPublicSessionSoundRoute
   '/api/public/cron/cleanup-sessions': typeof ApiPublicCronCleanupSessionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/simulanti': typeof SimulantiRoute
+  '/api/public/session-sound': typeof ApiPublicSessionSoundRoute
   '/api/public/cron/cleanup-sessions': typeof ApiPublicCronCleanupSessionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/simulanti': typeof SimulantiRoute
+  '/api/public/session-sound': typeof ApiPublicSessionSoundRoute
   '/api/public/cron/cleanup-sessions': typeof ApiPublicCronCleanupSessionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/simulanti' | '/api/public/cron/cleanup-sessions'
+  fullPaths:
+    | '/'
+    | '/simulanti'
+    | '/api/public/session-sound'
+    | '/api/public/cron/cleanup-sessions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/simulanti' | '/api/public/cron/cleanup-sessions'
-  id: '__root__' | '/' | '/simulanti' | '/api/public/cron/cleanup-sessions'
+  to:
+    | '/'
+    | '/simulanti'
+    | '/api/public/session-sound'
+    | '/api/public/cron/cleanup-sessions'
+  id:
+    | '__root__'
+    | '/'
+    | '/simulanti'
+    | '/api/public/session-sound'
+    | '/api/public/cron/cleanup-sessions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SimulantiRoute: typeof SimulantiRoute
+  ApiPublicSessionSoundRoute: typeof ApiPublicSessionSoundRoute
   ApiPublicCronCleanupSessionsRoute: typeof ApiPublicCronCleanupSessionsRoute
 }
 
@@ -76,6 +99,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulantiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/session-sound': {
+      id: '/api/public/session-sound'
+      path: '/api/public/session-sound'
+      fullPath: '/api/public/session-sound'
+      preLoaderRoute: typeof ApiPublicSessionSoundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/cleanup-sessions': {
       id: '/api/public/cron/cleanup-sessions'
       path: '/api/public/cron/cleanup-sessions'
@@ -89,6 +119,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SimulantiRoute: SimulantiRoute,
+  ApiPublicSessionSoundRoute: ApiPublicSessionSoundRoute,
   ApiPublicCronCleanupSessionsRoute: ApiPublicCronCleanupSessionsRoute,
 }
 export const routeTree = rootRouteImport

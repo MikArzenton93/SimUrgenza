@@ -35,7 +35,7 @@ I modelli di laboratorio ed emogas contengono valori esemplificativi per adulti,
 - Le modifiche alla sessione e il caricamento dei suoni richiedono le credenziali del docente che ha creato la sessione.
 - Le sessioni scadono 24 ore dopo l'ultima modifica e da quel momento non possono più essere lette o cambiate.
 - I suoni caricati devono essere file audio di dimensione massima 15 MB.
-- I nuovi link ai suoni caricati durano al massimo 12 ore, ridotte al tempo residuo della sessione. I link emessi prima della modifica conservano la scadenza originale; i suoni pubblici della raccolta pronta non sono limitati alla sessione.
+- I suoni caricati sono serviti dall'app stessa, solo ai dispositivi con il codice della sessione e solo mentre il docente li sta riproducendo: fermarli o eliminarli toglie subito l'accesso, e l'eliminazione cancella anche il file. Nessun link diretto al deposito audio raggiunge i simulanti. I suoni pubblici della raccolta pronta non sono limitati alla sessione.
 - I casi privati sono protetti da regole di accesso riservate al proprietario. Gli esempi pubblici sono leggibili dai visitatori ma non modificabili.
 - Usare soltanto pazienti fittizi: non inserire dati identificativi e non caricare registrazioni di pazienti reali.
 

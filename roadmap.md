@@ -11,3 +11,4 @@
 - [x] Aggiornare entrambi i README con modelli normali e durata dei link audio e completare i controlli di sicurezza: nessun finding nell’analisi approfondita del codice; resta un avviso sulla lettura intenzionalmente pubblica degli esempi.
 - [x] Preparare CHANGELOG.md e il testo della release GitHub v1.0.0.
 - [ ] Configurare GitHub per fork e pull request, mantenendo Lovable sincronizzato sul solo branch main.
+- [x] Togliere l'accesso ai suoni caricati appena il docente li ferma o li elimina: serviti dal sito solo durante la riproduzione, file cancellato all'eliminazione; 73 test e prova nel browser superati.

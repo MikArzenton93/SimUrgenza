@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { buildEcgTrace } from "./ecg-trace";
 import { buildPlethTrace } from "./monitor-waves";
+import { sessionSoundPath } from "./session-rules";
 import {
   debriefSchema,
   formatPatientSex,
@@ -159,7 +160,11 @@ export const traineeViewSchema = z.object({
     .object({
       nonce: z.number(),
       title: z.string().max(200),
-      url: z.string().max(2000).refine(isPlayableSoundUrl),
+      // Suono della raccolta o https, oppure un suono caricato servito dal sito solo mentre è in riproduzione.
+      url: z
+        .string()
+        .max(2000)
+        .refine((url) => isPlayableSoundUrl(url) || sessionSoundPath(url) !== null),
       loop: z.boolean(),
       credit: z.string().max(300).optional(),
     })

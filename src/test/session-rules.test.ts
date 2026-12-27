@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { audioExtension, isSessionExpired, sessionCutoff, soundLinkLifetime } from "@/lib/session-rules";
+import { audioExtension, isSessionExpired, sessionCutoff, sessionSoundPath, sessionSoundUrl } from "@/lib/session-rules";
 
 const now = Date.parse("2026-12-27T12:00:00.000Z");
 
@@ -21,23 +21,19 @@ describe("suoni caricati", () => {
   });
 });
 
-describe("durata dei link audio", () => {
-  it("limita un nuovo link a 12 ore", () => {
-    expect(soundLinkLifetime("2026-12-27T12:00:00.000Z", now)).toBe(12 * 60 * 60);
+describe("indirizzo dei suoni caricati", () => {
+  const file = "0123456789abcdef01234567.mp3";
+
+  it("passa dal sito e riporta al file della stessa sessione", () => {
+    const url = sessionSoundUrl(`ABCDEF/${file}`);
+    expect(url).toBe(`/api/public/session-sound?c=ABCDEF&f=${file}`);
+    expect(sessionSoundPath(url ?? "")).toBe(`ABCDEF/${file}`);
   });
 
-  it("riduce la durata a 20 minuti se la sessione scade prima", () => {
-    expect(soundLinkLifetime("2026-12-26T12:20:00.000Z", now)).toBe(20 * 60);
-  });
-
-  it("non emette link per sessioni scadute o date non valide", () => {
-    expect(soundLinkLifetime("2026-12-26T12:00:00.000Z", now)).toBe(0);
-    expect(soundLinkLifetime("2026-12-26T11:00:00.000Z", now)).toBe(0);
-    expect(soundLinkLifetime("non valida", now)).toBe(0);
-  });
-
-  it("arrotonda per difetto e non concede un secondo oltre la scadenza", () => {
-    expect(soundLinkLifetime("2026-12-26T12:00:01.999Z", now)).toBe(1);
-    expect(soundLinkLifetime("2026-12-26T12:00:00.999Z", now)).toBe(0);
+  it("rifiuta percorsi fuori dalla cartella della sessione", () => {
+    expect(sessionSoundUrl(`ABCDEF/../ZZZZZZ/${file}`)).toBeNull();
+    expect(sessionSoundUrl(`ABCDEF/sub/${file}`)).toBeNull();
+    expect(sessionSoundPath(`/api/public/session-sound?c=ABCDEF&f=../${file}`)).toBeNull();
+    expect(sessionSoundPath("https://example.com/suono.mp3")).toBeNull();
   });
 });

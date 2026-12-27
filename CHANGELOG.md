@@ -27,7 +27,7 @@ Prima versione documentata di SimUrgenza, applicazione web per simulazioni di me
 - Le sessioni scadono 24 ore dopo l'ultima modifica e non possono più essere lette o cambiate.
 - Le modifiche alle sessioni e il caricamento dei suoni richiedono le credenziali del docente che ha creato la sessione.
 - I suoni caricati sono limitati a file audio di massimo 15 MB.
-- I nuovi link ai suoni caricati durano al massimo 12 ore e comunque non oltre la scadenza della sessione.
+- I suoni caricati si possono ascoltare solo mentre il docente li riproduce in una sessione attiva; fermarli o eliminarli toglie subito l'accesso.
 - La pulizia delle sessioni scadute è eseguita da un'operazione pianificata autenticata.
 
 ### Limiti d'uso

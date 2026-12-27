@@ -8,7 +8,7 @@ import {
   createSoundUpload,
   findLitflImages,
   searchPocusUltrasound,
-  getSoundUrl,
+  deleteSound,
   publishView,
   readView,
 } from "./session.server";
@@ -40,9 +40,9 @@ export const requestSoundUpload = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => createSoundUpload(data.code, data.hostToken, data.extension));
 
-export const requestSoundUrl = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => hostSchema.extend({ path: z.string().max(200) }).parse(d))
-  .handler(async ({ data }) => getSoundUrl(data.code, data.hostToken, data.path));
+export const removeSoundUpload = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => hostSchema.extend({ url: z.string().max(200) }).parse(d))
+  .handler(async ({ data }) => deleteSound(data.code, data.hostToken, data.url));
 
 export const searchUltrasoundImages = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>

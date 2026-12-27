@@ -35,7 +35,7 @@ Normal laboratory and blood-gas templates contain illustrative adult values, wit
 - Session writes and audio uploads require the instructor's host credentials.
 - Sessions expire 24 hours after their last modification. Expired sessions cannot be read or changed.
 - Uploaded audio is limited to audio files up to 15 MB.
-- Newly issued links to uploaded audio last at most 12 hours, shortened to the session's remaining lifetime. Links issued before this change retain their original expiry; ready-made public sound-library assets are not session-limited.
+- Uploaded audio is served by the app itself, only to devices holding the session code and only while the instructor is playing that sound: stopping or deleting it cuts access immediately, and deleting it also removes the file. No direct storage link reaches trainee devices. Ready-made public sound-library assets are not session-limited.
 - Private saved cases are protected by owner-only database access rules. Public examples are readable by visitors but cannot be edited by them.
 - Use fictional patients only. Do not enter identifiable patient information or upload real patient recordings.
 
