@@ -178,6 +178,25 @@ export const traineeViewSchema = z.object({
 export type FeedItem = z.infer<typeof feedItemSchema>;
 export type TraineeView = z.infer<typeof traineeViewSchema>;
 
+/** Ordine clinico dei referti, indipendente dall'ordine di rivelazione. */
+export function orderResults(items: FeedItem[], kind: "laboratorio" | "emogas"): FeedItem[] {
+  const groups = kind === "emogas"
+    ? [/\bph\b/, /\bpa?o2\b/, /\bpa?co2\b/, /hco3|bicarbonat/, /\bbe\b|base excess|eccesso di basi/, /lattat/]
+    : [
+        /emocromo|emoglobin|\bhb\b|ematocrit|leucocit|globuli|piastrin|\bwbc\b|\brbc\b|\bplt\b|\bmcv\b|\bmch/,
+        /creatinin|urea|azotemia|\bbun\b|egfr|funzione renale/,
+        /ionemia|elettrolit|sodio|potassio|cloro|calcio|magnesio|fosfor|\bna\b|\bk\b|\bcl\b/,
+        /funzione epatica|\bast\b|\balt\b|bilirubin|fosfatasi alcalina|\bggt\b|transaminas|albumin/,
+        /coagulazione|\binr\b|aptt|\bpt\b|\bptt\b|fibrinogen|d.dimero/,
+      ];
+  const rank = (item: FeedItem) => {
+    const text = item.text.toLowerCase().replaceAll("₂", "2").replaceAll("₃", "3");
+    const index = groups.findIndex((pattern) => pattern.test(text));
+    return index < 0 ? groups.length : index;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
 export function buildTraineeView(state: SessionState): TraineeView {
   const available = new Map<string, FeedItem>();
   available.set(revealKey.presentation, {

@@ -4,6 +4,7 @@ import { describeSource, extractLitflImages } from "../lib/media-sources";
 import { LIBRARY_SOUND_ITEMS, SOUND_LIBRARY } from "../lib/sound-library";
 import {
   buildTraineeView,
+  orderResults,
   revealKey,
   traineeViewSchema,
   type SessionState,
@@ -94,6 +95,21 @@ function state(patch: Partial<SessionState> = {}): SessionState {
 }
 
 describe("ciò che vedono i simulanti", () => {
+  it("ordina l'emogas con pH, pO2 e pCO2 per primi", () => {
+    const texts = ["Lattati 3 mmol/L", "PaCO₂ 48 mmHg", "HCO₃ 22 mmol/L", "pO2 62 mmHg", "pH 7,28"];
+    const items = texts.map((text, index) => ({ key: `gas:${index}`, kind: "emogas" as const, text }));
+    expect(orderResults(items, "emogas").map((item) => item.text)).toEqual([
+      "pH 7,28", "pO2 62 mmHg", "PaCO₂ 48 mmHg", "HCO₃ 22 mmol/L", "Lattati 3 mmol/L",
+    ]);
+    expect(items.map((item) => item.text)).toEqual(texts);
+  });
+
+  it("ordina laboratorio: emocromo, renale, ionemia, epatica, coagulazione, accessori", () => {
+    const texts = ["Troponina 38 ng/L", "Coagulazione: INR 1", "Funzione epatica: AST 20 U/L", "Potassio 4 mmol/L", "Creatinina 1 mg/dL", "Emocromo: Hb 12 g/dL"];
+    const items = texts.map((text, index) => ({ key: `lab:${index}`, kind: "laboratorio" as const, text }));
+    expect(orderResults(items, "laboratorio").map((item) => item.text)).toEqual([...texts].reverse());
+  });
+
   it("non mostra nulla finché il docente non rivela", () => {
     const view = buildTraineeView(state());
     expect(view.feed).toEqual([]);

@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { describeSource } from "@/lib/media-sources";
 import { PHYSICAL_EXAM_LABEL, PHYSICAL_EXAM_STEPS } from "@/lib/simulation";
-import { MEDIA_KIND_LABEL, type FeedItem, type TraineeView } from "@/lib/trainee-view";
+import { MEDIA_KIND_LABEL, orderResults, type FeedItem, type TraineeView } from "@/lib/trainee-view";
 import { DebriefView } from "./debrief";
 import { VitalsMonitor } from "./vitals-monitor";
 
@@ -100,8 +100,8 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
   const others = view.media.filter((m) => m.id !== view.spotlightId);
   const hasVitals = Object.keys(view.vitals).length > 0;
   const feed = [...view.feed].reverse();
-  const laboratory = feed.filter((item) => item.kind === "laboratorio");
-  const bloodGas = feed.filter((item) => item.kind === "emogas");
+  const laboratory = orderResults(view.feed.filter((item) => item.kind === "laboratorio"), "laboratorio");
+  const bloodGas = orderResults(view.feed.filter((item) => item.kind === "emogas"), "emogas");
   const otherFeed = feed.filter((item) => item.kind !== "laboratorio" && item.kind !== "emogas");
   const examSteps = PHYSICAL_EXAM_STEPS.filter((step) => view.exam[step] !== undefined);
 
