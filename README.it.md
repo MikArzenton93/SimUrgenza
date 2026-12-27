@@ -15,6 +15,7 @@ L'applicazione è destinata alla didattica e agli esercizi di lavoro in équipe.
 - **Simula il monitor del paziente.** Il monitor mostra parametri vitali e tracce di ECG, pletismografia e capnografia coerenti con lo stato del caso controllato dal docente.
 - **Include immagini cliniche e suoni del paziente.** Fonti diagnostiche verificate e una raccolta di suoni supportano la simulazione; autore, fonte e licenza sono conservati quando disponibili.
 - **Prepara gli esami in anticipo.** Quando i simulanti richiedono ECG, emogas, RX, ecografia, TC o esami di laboratorio, il docente riceve materiale pertinente pronto da mostrare.
+- **Offre modelli di esami nella norma.** In «Esami richiesti → Modelli nella norma» il docente può preparare laboratorio per adulti, emogas arterioso, RX torace normale ed ecografia polmonare normale. Restano nascosti finché vengono mostrati e non sostituiscono esami già presenti.
 - **Supporta il debriefing.** Obiettivi, azioni critiche, condotta attesa e riferimenti alle linee guida aiutano a strutturare la discussione finale.
 - **Salva i casi.** L'accesso facoltativo con Google o Lovable permette al docente di salvare casi privati e ritrovarli su altri dispositivi. La simulazione non richiede accesso.
 - **Offre casi di esempio pubblici.** Chiunque può avviare un esempio o adattarne una copia non salvata; gli originali condivisi restano in sola lettura.
@@ -25,6 +26,8 @@ Gli scenari generati e i suggerimenti per il debriefing fanno riferimento a line
 
 Le immagini cliniche provengono da un catalogo verificato o da fonti collegate come Life in the Fast Lane e The POCUS Atlas. I suoni riportano fonte e licenza. I contenuti generati e gli scenari importati devono sempre essere verificati dal docente prima dell'uso didattico.
 
+I modelli di laboratorio ed emogas contengono valori esemplificativi per adulti, con collegamento ai [valori di riferimento ABIM 2026](https://www.abim.org/media/e2wdwdqu/laboratory-reference-ranges.pdf) nell'interfaccia; non si applicano ai minori. L'emogas presuppone un prelievo arterioso in aria ambiente al livello del mare; l'ecografia è polmonare in M-mode, non una FAST completa. L'assenza di dati non implica normalità: il docente deve controllare la coerenza del modello con il caso prima di mostrarlo.
+
 ## Privacy e sicurezza
 
 - Lo stato completo della simulazione resta nel browser del docente.
@@ -32,6 +35,7 @@ Le immagini cliniche provengono da un catalogo verificato o da fonti collegate c
 - Le modifiche alla sessione e il caricamento dei suoni richiedono le credenziali del docente che ha creato la sessione.
 - Le sessioni scadono 24 ore dopo l'ultima modifica e da quel momento non possono più essere lette o cambiate.
 - I suoni caricati devono essere file audio di dimensione massima 15 MB.
+- I nuovi link ai suoni caricati durano al massimo 12 ore, ridotte al tempo residuo della sessione. I link emessi prima della modifica conservano la scadenza originale; i suoni pubblici della raccolta pronta non sono limitati alla sessione.
 - I casi privati sono protetti da regole di accesso riservate al proprietario. Gli esempi pubblici sono leggibili dai visitatori ma non modificabili.
 - Usare soltanto pazienti fittizi: non inserire dati identificativi e non caricare registrazioni di pazienti reali.
 

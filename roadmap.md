@@ -8,3 +8,4 @@
 - [x] Eseguire il controllo di sicurezza del codice e riferire i risultati: due avvisi, link audio oltre la scadenza e lettura intenzionalmente pubblica degli esempi; nessuna correzione richiesta in questo controllo.
 - [x] Limitare i nuovi link audio a 12 ore e alla scadenza della sessione: 68 test superati, verifica automatica OK e segnalazione corretta; resta solo l’avviso sugli esempi intenzionalmente pubblici.
 - [x] Aggiungere modelli normali di laboratorio, emogas, RX torace ed ecografia polmonare senza sovrascrivere gli esami del caso: 75 test superati, verifica automatica OK e prova docente/simulanti completata, incluse immagini reali caricate.
+- [ ] Aggiornare entrambi i README con modelli normali e durata dei link audio, poi avviare i controlli di sicurezza rapido e approfondito.

@@ -15,6 +15,7 @@ The application is designed for teaching and teamwork exercises. It is not a cli
 - **Simulates a patient monitor.** The trainee monitor displays vital signs and ECG, plethysmography and capnography traces that follow the instructor-controlled case state.
 - **Includes clinical media and patient sounds.** Verified imaging sources and a ready-made sound library support the simulation. Source, author and licence information is preserved where available.
 - **Prepares examinations in advance.** When trainees request an ECG, blood gas, X-ray, ultrasound, CT or laboratory tests, the instructor receives relevant material ready to reveal.
+- **Provides normal examination templates.** Under “Esami richiesti → Modelli nella norma”, the instructor can prepare adult laboratory results, arterial blood gases, a normal chest X-ray and normal lung ultrasound. Templates remain hidden until revealed and never replace existing examinations.
 - **Supports debriefing.** Objectives, critical actions, expected management and guideline references help structure the discussion after the scenario.
 - **Saves cases.** Optional sign-in with Google or Lovable allows instructors to save private cases and retrieve them on other devices. Running a simulation does not require sign-in.
 - **Offers public example cases.** The example library can be opened by any visitor. Visitors can start an example or adapt an unsaved copy; the shared originals remain read-only.
@@ -25,6 +26,8 @@ Generated scenarios and debriefing prompts reference recognised guidance, includ
 
 Clinical images come from a verified catalogue or from linked sources such as Life in the Fast Lane and The POCUS Atlas. Sounds include source and licence credits. Generated content and imported scenarios should always be reviewed by the instructor before teaching.
 
+Normal laboratory and blood-gas templates contain illustrative adult values, with [ABIM 2026 reference ranges](https://www.abim.org/media/e2wdwdqu/laboratory-reference-ranges.pdf) linked in the interface. They are not applied to children. The blood-gas template assumes arterial sampling on room air at sea level; the ultrasound example is lung M-mode, not a complete FAST examination. Missing data does not imply normality: the instructor must check the template against the case before revealing it.
+
 ## Privacy and safety model
 
 - The full simulation state remains in the instructor's browser.
@@ -32,6 +35,7 @@ Clinical images come from a verified catalogue or from linked sources such as Li
 - Session writes and audio uploads require the instructor's host credentials.
 - Sessions expire 24 hours after their last modification. Expired sessions cannot be read or changed.
 - Uploaded audio is limited to audio files up to 15 MB.
+- Newly issued links to uploaded audio last at most 12 hours, shortened to the session's remaining lifetime. Links issued before this change retain their original expiry; ready-made public sound-library assets are not session-limited.
 - Private saved cases are protected by owner-only database access rules. Public examples are readable by visitors but cannot be edited by them.
 - Use fictional patients only. Do not enter identifiable patient information or upload real patient recordings.
 
