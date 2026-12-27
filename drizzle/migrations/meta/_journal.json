@@ -22,6 +22,27 @@
       "when": 1798387336054,
       "tag": "0002_create_public_example_cases",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798393923420,
+      "tag": "0003_community_case_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798394039091,
+      "tag": "0004_example_cases_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798394108544,
+      "tag": "0005_community_library_grants",
+      "breakpoints": true
     }
   ]
 }

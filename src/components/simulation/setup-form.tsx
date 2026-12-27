@@ -4,9 +4,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSavedCases } from "@/hooks/use-saved-cases";
+import { useCommunityCases } from "@/hooks/use-community-cases";
 import { emptyCase, type ClinicalCase, type StartInput, type Difficulty, type Setting } from "@/lib/simulation";
 import { ManualCaseForm } from "./manual-case-form";
-import { ExampleCases } from "./example-cases";
+import { CommunityLibrary } from "./community-library";
+import { PublishCaseDialog } from "./publish-case-dialog";
 import { SignInButtons } from "./sign-in-buttons";
 
 interface Editing {
@@ -46,7 +48,9 @@ export function SetupForm({
   onStartCase: (caseData: ClinicalCase, setting: Setting, savedId?: string | null) => void;
 }) {
   const saved = useSavedCases();
+  const library = useCommunityCases(saved.user?.id ?? null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [publishTarget, setPublishTarget] = useState<{ caseData: ClinicalCase; setting: Setting } | null>(null);
   const [difficulty, setDifficulty] = useState<Difficulty>("intermedio");
   const [setting, setSetting] = useState<Setting>("pronto-soccorso");
   const [focus, setFocus] = useState("");
@@ -84,6 +88,7 @@ export function SetupForm({
             saving={saved.saving}
             onCancel={() => setEditing(null)}
             onStart={(caseData, caseSetting) => onStartCase(caseData, caseSetting, editing.savedId)}
+            onPublish={(caseData, caseSetting) => setPublishTarget({ caseData, setting: caseSetting })}
             onSave={(caseData, caseSetting) => {
               if (!saved.user) {
                 toast.info("Accedi dalla pagina iniziale per salvare: intanto puoi avviare il caso e salvarlo dal pannello docente.");
@@ -243,16 +248,17 @@ export function SetupForm({
           </div>
         </div>
 
-        <ExampleCases
+        <CommunityLibrary
+          library={library}
           pending={pending}
           onStartCase={(caseData, caseSetting) => onStartCase(caseData, caseSetting, null)}
-          onAdapt={(item) =>
+          onAdapt={(caseData, caseSetting, id) =>
             setEditing({
-              initial: item.caseData,
-              setting: item.setting,
+              initial: caseData,
+              setting: caseSetting,
               savedId: null,
-              editorKey: `esempio-${item.id}`,
-              heading: "Adatta il caso di esempio",
+              editorKey: `raccolta-${id}`,
+              heading: "Adatta una copia del caso",
             })
           }
         />
@@ -348,6 +354,14 @@ export function SetupForm({
         </section>
         </>
         )}
+
+        <PublishCaseDialog
+          library={library}
+          signedIn={saved.user !== null}
+          target={publishTarget}
+          onSignIn={(provider) => void saved.signIn(provider)}
+          onClose={() => setPublishTarget(null)}
+        />
 
         <p className="mt-8 text-center text-xs leading-relaxed text-muted-foreground">
           I casi sono generati con intelligenza artificiale a scopo esclusivamente didattico e

@@ -12,3 +12,5 @@
 - [x] Preparare CHANGELOG.md e il testo della release GitHub v1.0.0.
 - [ ] Configurare GitHub per fork e pull request, mantenendo Lovable sincronizzato sul solo branch main.
 - [x] Togliere l'accesso ai suoni caricati appena il docente li ferma o li elimina: serviti dal sito solo durante la riproduzione, file cancellato all'eliminazione; 73 test e prova nel browser superati.
+- [ ] Raccolta pubblica dei casi a cartelle: aggiunta con accesso, tetto di 500 casi, eliminazione solo dall'amministratore.
+- [ ] Distribuire i dieci casi di esempio nelle cartelle della raccolta.

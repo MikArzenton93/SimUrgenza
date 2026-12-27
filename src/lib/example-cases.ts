@@ -5,6 +5,7 @@ export const EXAMPLE_CASES_QUERY_KEY = ["casi-di-esempio"] as const;
 
 export interface ExampleCase {
   id: string;
+  folderId: string | null;
   title: string;
   setting: Setting;
   attribution: string;
@@ -14,6 +15,7 @@ export interface ExampleCase {
 
 export interface ExampleCaseRow {
   id: string;
+  folder_id?: string | null;
   title: string;
   setting: string;
   attribution: string;
@@ -28,6 +30,7 @@ export function parseExampleCase(row: ExampleCaseRow): ExampleCase | null {
   if (!caseData || !setting.success) return null;
   return {
     id: row.id,
+    folderId: row.folder_id ?? null,
     title: row.title,
     setting: setting.data,
     attribution: row.attribution,
@@ -40,7 +43,7 @@ export function parseExampleCase(row: ExampleCaseRow): ExampleCase | null {
 export async function listExampleCases(): Promise<ExampleCase[]> {
   const { data, error } = await supabase
     .from("example_cases")
-    .select("id, title, setting, attribution, source_file, case_data")
+    .select("id, folder_id, title, setting, attribution, source_file, case_data")
     .order("sort_order")
     .order("slug")
     .limit(100);

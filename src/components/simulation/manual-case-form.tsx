@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Loader2, Play, Save } from "lucide-react";
+import { ArrowLeft, Loader2, Play, Save, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -73,6 +73,7 @@ export function ManualCaseForm({
   onCancel,
   onStart,
   onSave,
+  onPublish,
 }: {
   initial: ClinicalCase;
   initialSetting: Setting;
@@ -83,6 +84,7 @@ export function ManualCaseForm({
   onCancel: () => void;
   onStart: (caseData: ClinicalCase, setting: Setting) => void;
   onSave: (caseData: ClinicalCase, setting: Setting) => void;
+  onPublish: (caseData: ClinicalCase, setting: Setting) => void;
 }) {
   const [draft, setDraft] = useState(initial);
   const [setting, setSetting] = useState(initialSetting);
@@ -300,6 +302,10 @@ export function ManualCaseForm({
             <Save className="mr-2 h-5 w-5" aria-hidden />
           )}
           {editingSaved ? "Salva modifiche" : "Salva caso"}
+        </Button>
+        <Button size="lg" variant="outline" disabled={!complete} onClick={() => onPublish(build(), setting)}>
+          <Share2 className="mr-2 h-5 w-5" aria-hidden />
+          Aggiungi alla raccolta pubblica
         </Button>
         {!complete ? (
           <p className="text-xs text-muted-foreground">Servono almeno titolo e presentazione.</p>

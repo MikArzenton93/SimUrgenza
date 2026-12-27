@@ -4,6 +4,7 @@ import { emptyCase } from "@/lib/simulation";
 
 const baseRow = {
   id: "esempio-1",
+  folder_id: "cartella-trauma",
   title: "Caso di prova",
   setting: "pronto-soccorso",
   attribution: "Autore · CC BY-SA",
@@ -15,6 +16,7 @@ describe("casi di esempio pubblici", () => {
   it("conserva contenuto, fonte e scenario", () => {
     expect(parseExampleCase(baseRow)).toMatchObject({
       id: "esempio-1",
+      folderId: "cartella-trauma",
       title: "Caso di prova",
       setting: "pronto-soccorso",
       attribution: "Autore · CC BY-SA",

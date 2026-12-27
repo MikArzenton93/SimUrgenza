@@ -18,7 +18,8 @@ The application is designed for teaching and teamwork exercises. It is not a cli
 - **Provides normal examination templates.** Under “Esami richiesti → Modelli nella norma”, the instructor can prepare adult laboratory results, arterial blood gases, a normal chest X-ray and normal lung ultrasound. Templates remain hidden until revealed and never replace existing examinations.
 - **Supports debriefing.** Objectives, critical actions, expected management and guideline references help structure the discussion after the scenario.
 - **Saves cases.** Optional sign-in with Google or Lovable allows instructors to save private cases and retrieve them on other devices. Running a simulation does not require sign-in.
-- **Offers public example cases.** The example library can be opened by any visitor. Visitors can start an example or adapt an unsaved copy; the shared originals remain read-only.
+- **Has a public case library in folders.** Signed-in users can add a hand-written case to a folder (Trauma, Cardiac arrest, Paediatric…); the library holds at most 500 contributed cases and only the administrator can delete them or create folders. A contributed case is visible to everyone and can no longer be edited by its author.
+- **Offers public example cases.** The examples are filed in the same folders. The example library can be opened by any visitor. Visitors can start an example or adapt an unsaved copy; the shared originals remain read-only.
 
 ## Clinical content
 

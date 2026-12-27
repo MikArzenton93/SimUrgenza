@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di SimUrgenza sono documentate in questo file.
 
+## [Non rilasciato]
+
+### Aggiunto
+
+- Raccolta pubblica dei casi organizzata in cartelle (Trauma, ACC, Pediatrico, Medico, Tossicologico, Ambientale, Altro): chiunque la legge, chi ha fatto l'accesso può aggiungere un caso manuale, con un tetto di 500 casi; solo l'amministratore elimina i casi e aggiunge cartelle.
+- I dieci casi di esempio sono ora distribuiti nelle cartelle della raccolta.
+
 ## [1.0.0] - 2026-12-27
 
 Prima versione documentata di SimUrgenza, applicazione web per simulazioni di medicina d'emergenza-urgenza condotte dal docente.

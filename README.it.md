@@ -18,7 +18,8 @@ L'applicazione è destinata alla didattica e agli esercizi di lavoro in équipe.
 - **Offre modelli di esami nella norma.** In «Esami richiesti → Modelli nella norma» il docente può preparare laboratorio per adulti, emogas arterioso, RX torace normale ed ecografia polmonare normale. Restano nascosti finché vengono mostrati e non sostituiscono esami già presenti.
 - **Supporta il debriefing.** Obiettivi, azioni critiche, condotta attesa e riferimenti alle linee guida aiutano a strutturare la discussione finale.
 - **Salva i casi.** L'accesso facoltativo con Google o Lovable permette al docente di salvare casi privati e ritrovarli su altri dispositivi. La simulazione non richiede accesso.
-- **Offre casi di esempio pubblici.** Chiunque può avviare un esempio o adattarne una copia non salvata; gli originali condivisi restano in sola lettura.
+- **Ha una raccolta pubblica a cartelle.** Chi ha fatto l'accesso può aggiungere un caso manuale a una cartella (Trauma, ACC, Pediatrico…); la raccolta contiene al massimo 500 casi aggiunti e solo l'amministratore può eliminarli o creare cartelle. Un caso aggiunto è visibile a tutti e non è più modificabile dall'autore.
+- **Offre casi di esempio pubblici.** Gli esempi sono distribuiti nelle stesse cartelle. Chiunque può avviare un esempio o adattarne una copia non salvata; gli originali condivisi restano in sola lettura.
 
 ## Contenuti clinici
 
