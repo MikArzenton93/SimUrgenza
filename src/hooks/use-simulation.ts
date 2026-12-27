@@ -341,7 +341,9 @@ export function useSimulation() {
   }
 
   function addMedia(item: Omit<MediaItem, "id">) {
-    setMedia((m) => [...m, { ...item, id: `m${nextId.current++}` }]);
+    const id = `m${nextId.current++}`;
+    setMedia((m) => [...m, { ...item, id }]);
+    return id;
   }
 
   function removeMedia(id: string) {

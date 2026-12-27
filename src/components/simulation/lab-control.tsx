@@ -7,6 +7,18 @@ import { revealKey } from "@/lib/trainee-view";
 import { RevealToggle } from "./reveal-toggle";
 
 type ResultField = "laboratoryResults" | "bloodGasResults";
+type OptionalPanel = { label: string; text: string };
+
+const OPTIONAL_LAB_PANELS: OptionalPanel[] = [
+  {
+    label: "Funzione epatica",
+    text: "Funzione epatica: AST ___ U/L; ALT ___ U/L; bilirubina totale ___ mg/dL; fosfatasi alcalina ___ U/L; GGT ___ U/L",
+  },
+  {
+    label: "Coagulazione",
+    text: "Coagulazione: INR ___; aPTT ___ s; fibrinogeno ___ mg/dL; D-dimero ___ ng/mL",
+  },
+];
 
 function ResultGroup({
   sim,
@@ -15,6 +27,7 @@ function ResultGroup({
   results,
   keyFor,
   placeholder,
+  panels = [],
 }: {
   sim: Simulation;
   field: ResultField;
@@ -22,6 +35,7 @@ function ResultGroup({
   results: string[];
   keyFor: (index: number) => string;
   placeholder: string;
+  panels?: OptionalPanel[];
 }) {
   const [draft, setDraft] = useState("");
   const keys = results.map((_, index) => keyFor(index));
@@ -92,6 +106,26 @@ function ResultGroup({
           Aggiungi
         </Button>
       </form>
+      {panels.length > 0 ? (
+        <div className="mt-3 border-t border-border pt-3">
+          <p className="text-xs font-medium text-muted-foreground">Pannelli opzionali · modelli modificabili</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {panels.map((panel) => (
+              <Button
+                key={panel.label}
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                onClick={() => sim.addResult(field, panel.text)}
+              >
+                <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+                {panel.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -110,6 +144,7 @@ export function LabControl({ sim }: { sim: Simulation }) {
         results={sim.caseData?.laboratoryResults ?? []}
         keyFor={revealKey.lab}
         placeholder="Es. Troponina I 0,12 ng/mL"
+        panels={OPTIONAL_LAB_PANELS}
       />
       <ResultGroup
         sim={sim}

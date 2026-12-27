@@ -6,6 +6,7 @@ import {
   createSession,
   createSoundUpload,
   findLitflImages,
+  searchCommonsUltrasound,
   getSoundUrl,
   publishView,
   readView,
@@ -41,6 +42,12 @@ export const requestSoundUpload = createServerFn({ method: "POST" })
 export const requestSoundUrl = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => hostSchema.extend({ path: z.string().max(200) }).parse(d))
   .handler(async ({ data }) => getSoundUrl(data.code, data.hostToken, data.path));
+
+export const searchUltrasoundImages = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z.object({ query: z.string().trim().min(2).max(120) }).parse(d),
+  )
+  .handler(async ({ data }) => searchCommonsUltrasound(data.query));
 
 export const searchLitflPage = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>

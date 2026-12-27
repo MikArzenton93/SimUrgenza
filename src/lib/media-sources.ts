@@ -6,6 +6,14 @@ export interface MediaSource {
   licence: string | null;
 }
 
+export interface LiveImageResult {
+  /** Titolo/descrizione della fonte, riservato al docente. */
+  title: string;
+  imageUrl: string;
+  sourceUrl: string;
+  credit?: string;
+}
+
 function parseHttps(value: string): URL | null {
   try {
     const url = new URL(value.trim());

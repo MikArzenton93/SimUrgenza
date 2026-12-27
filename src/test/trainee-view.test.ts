@@ -152,6 +152,15 @@ describe("ciò che vedono i simulanti", () => {
     expect(view.vitals).toEqual({ systolic: 85, diastolic: 50, spo2: 91 });
   });
 
+  it("tiene il ritmo solo nel pannello docente ma pubblica le curve", () => {
+    const view = buildTraineeView(state({ visibleVitals: ["heartRate", "spo2"] }));
+    expect(view.vitals).toEqual({ heartRate: 118, spo2: 91 });
+    expect(view.waves.ecg).not.toBeNull();
+    expect(view.waves.pleth).not.toBeNull();
+    expect(JSON.stringify(view)).not.toContain(vitals.rhythm);
+    expect(traineeViewSchema.safeParse(view).success).toBe(true);
+  });
+
   it("mostra FR ed etCO₂ solo quando il docente li rende visibili", () => {
     expect(buildTraineeView(state()).vitals).toEqual({});
     const view = buildTraineeView(state({ visibleVitals: ["respiratoryRate", "etco2"] }));

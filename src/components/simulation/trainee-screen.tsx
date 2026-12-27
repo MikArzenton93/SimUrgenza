@@ -100,6 +100,9 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
   const others = view.media.filter((m) => m.id !== view.spotlightId);
   const hasVitals = Object.keys(view.vitals).length > 0;
   const feed = [...view.feed].reverse();
+  const laboratory = feed.filter((item) => item.kind === "laboratorio");
+  const bloodGas = feed.filter((item) => item.kind === "emogas");
+  const otherFeed = feed.filter((item) => item.kind !== "laboratorio" && item.kind !== "emogas");
   const examSteps = PHYSICAL_EXAM_STEPS.filter((step) => view.exam[step] !== undefined);
 
   return (
@@ -133,7 +136,7 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {hasVitals ? (
-          <VitalsMonitor vitals={view.vitals} minutes={view.minutes} />
+          <VitalsMonitor vitals={view.vitals} waves={view.waves} minutes={view.minutes} />
         ) : (
           <section className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">
             Monitor non collegato: T+{view.minutes} min.
@@ -202,7 +205,18 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
             </p>
           ) : null}
 
-          {feed.map((item, index) => (
+          {laboratory.length > 0 || bloodGas.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              {laboratory.length > 0 ? (
+                <ResultCard title="Esami di laboratorio" kind="laboratorio" items={laboratory} />
+              ) : null}
+              {bloodGas.length > 0 ? (
+                <ResultCard title="Emogas" kind="emogas" items={bloodGas} />
+              ) : null}
+            </div>
+          ) : null}
+
+          {otherFeed.map((item, index) => (
             <article
               key={item.key}
               className={`rounded-xl border bg-card p-4 ${
@@ -228,6 +242,35 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
         </div>
       </main>
     </div>
+  );
+}
+
+function ResultCard({
+  title,
+  kind,
+  items,
+}: {
+  title: string;
+  kind: "laboratorio" | "emogas";
+  items: FeedItem[];
+}) {
+  return (
+    <section aria-label={title} className="rounded-xl border border-border bg-card p-4">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+        <FeedIcon kind={kind} />
+        <h2>{title}</h2>
+      </div>
+      <ul className="space-y-2">
+        {items.map((item) => (
+          <li
+            key={item.key}
+            className="whitespace-pre-line rounded-lg bg-secondary/60 px-3 py-2 text-sm leading-relaxed text-foreground"
+          >
+            {item.text}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

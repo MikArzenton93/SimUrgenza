@@ -85,16 +85,11 @@ export function MonitorControl({ sim, vitals }: { sim: Simulation; vitals: Vital
             onChange={(e) => sim.updateVitals({ rhythm: e.target.value })}
             className="h-8 px-2 text-sm"
           />
-          <RevealToggle
-            compact
-            shown={sim.visibleVitals.includes("rhythm")}
-            label="Ritmo"
-            onChange={(show) => sim.setVitalVisible("rhythm", show)}
-          />
+          <span className="text-[11px] font-medium text-muted-foreground">Solo docente</span>
         </div>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        La traccia segue FC e Ritmo rivelati. Specifica nel ritmo eventuali QRS larghi o alterazioni ST/T; l’immagine ECG non viene letta automaticamente.
+        Il ritmo resta solo nel tuo pannello e guida la traccia. Specifica eventuali QRS larghi o alterazioni ST/T; l’immagine ECG non viene letta automaticamente.
       </p>
       <label className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm text-foreground">
         <span>

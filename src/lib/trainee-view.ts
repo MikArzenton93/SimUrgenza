@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { buildEcgTrace } from "./ecg-trace";
+import { buildPlethTrace } from "./monitor-waves";
 import {
   debriefSchema,
   formatPatientSex,
@@ -22,7 +24,6 @@ export const VITAL_FIELDS = [
   "etco2",
   "gcs",
   "temperature",
-  "rhythm",
 ] as const;
 export type VitalField = (typeof VITAL_FIELDS)[number];
 
@@ -129,7 +130,14 @@ export const feedItemSchema = z.object({
 export const traineeViewSchema = z.object({
   patient: z.object({ name: z.string().max(200), age: z.number(), sex: z.string().max(40) }),
   minutes: z.number(),
-  vitals: vitalsSchema.partial(),
+  vitals: vitalsSchema.omit({ rhythm: true }).partial(),
+  /** Curve già calcolate dal docente: il ritmo testuale non viene pubblicato. */
+  waves: z
+    .object({
+      ecg: z.string().nullable(),
+      pleth: z.string().nullable(),
+    })
+    .default({ ecg: null, pleth: null }),
   /** Esame obiettivo XABCDE: solo le voci rivelate. */
   exam: physicalExamSchema.partial(),
   feed: z.array(feedItemSchema).max(400),
@@ -222,7 +230,15 @@ export function buildTraineeView(state: SessionState): TraineeView {
   if (visible.has("etco2") && state.vitals.etco2 !== undefined) vitals.etco2 = state.vitals.etco2;
   if (visible.has("gcs")) vitals.gcs = state.vitals.gcs;
   if (visible.has("temperature")) vitals.temperature = state.vitals.temperature;
-  if (visible.has("rhythm")) vitals.rhythm = state.vitals.rhythm;
+
+  // La FC resta necessaria per le curve; il ritmo del docente non entra nella vista.
+  const waves = {
+    ecg: visible.has("heartRate") ? buildEcgTrace(state.vitals.rhythm, state.vitals.heartRate) : null,
+    pleth:
+      visible.has("spo2") && visible.has("heartRate")
+        ? buildPlethTrace(state.vitals.rhythm, state.vitals.heartRate)
+        : null,
+  };
 
   const exam: TraineeView["exam"] = {};
   for (const step of PHYSICAL_EXAM_STEPS) {
@@ -255,6 +271,7 @@ export function buildTraineeView(state: SessionState): TraineeView {
     },
     minutes: state.totalMinutes,
     vitals,
+    waves,
     exam,
     feed,
     media,

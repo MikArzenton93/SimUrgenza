@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { buildEcgTrace, ECG_SECONDS } from "@/lib/ecg-trace";
-import { buildCapnogram, buildPlethTrace } from "@/lib/monitor-waves";
+import { ECG_SECONDS } from "@/lib/ecg-trace";
+import { buildCapnogram } from "@/lib/monitor-waves";
 import { classifyVital, type VitalKey, type VitalStatus } from "@/lib/simulation";
 import type { TraineeView } from "@/lib/trainee-view";
 
@@ -129,10 +129,17 @@ function Wave({
 }
 
 /** Monitor dei simulanti in stile monitor-defibrillatore: mostra "--" per i parametri non ancora rivelati. */
-export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals"]; minutes: number }) {
-  const ecg = buildEcgTrace(vitals.rhythm, vitals.heartRate);
-  // Le curve usano solo valori già rivelati: nessuna frequenza trapela da un'onda.
-  const pleth = vitals.spo2 === undefined ? null : buildPlethTrace(vitals.rhythm, vitals.heartRate);
+export function VitalsMonitor({
+  vitals,
+  waves,
+  minutes,
+}: {
+  vitals: TraineeView["vitals"];
+  waves: TraineeView["waves"];
+  minutes: number;
+}) {
+  const ecg = waves.ecg;
+  const pleth = waves.pleth;
   const capno = buildCapnogram(vitals.respiratoryRate, vitals.etco2);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
@@ -144,8 +151,8 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
   }, []);
 
   const ecgMessage =
-    vitals.rhythm === undefined || vitals.heartRate === undefined
-      ? "Traccia in attesa di FC e ritmo."
+    vitals.heartRate === undefined
+      ? "Traccia in attesa della FC."
       : "Traccia non disponibile per questo ritmo.";
   const rowClass = "grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_13rem] lg:grid-cols-[minmax(0,1fr)_16rem]";
 
@@ -180,7 +187,7 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
             <Wave path={ecg} channel="ecg" label="ECG II" ariaLabel="Traccia ECG simulata" playing={playing} tall />
           ) : (
             <div className="grid h-28 place-content-center rounded-lg bg-monitor-panel px-3 text-center text-sm text-monitor-muted sm:h-36">
-              {vitals.heartRate !== undefined || vitals.rhythm !== undefined ? ecgMessage : "ECG non collegato"}
+              {vitals.heartRate !== undefined ? ecgMessage : "ECG non collegato"}
             </div>
           )}
           <Numeric
@@ -232,9 +239,8 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-monitor-line px-4 py-2 text-sm">
-        <span className="font-medium">{vitals.rhythm ?? "Ritmo non rilevato"}</span>
-        <span className="text-xs text-monitor-muted">Curve simulate · 6 s</span>
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-monitor-line px-4 py-2 text-sm">
+        <span className="text-xs text-monitor-muted">Curve simulate · singola derivazione · 6 s</span>
       </div>
     </section>
   );

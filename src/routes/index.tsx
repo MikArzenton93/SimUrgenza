@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, CheckCircle2, Flag, Loader2, LogOut, Send } fr
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MediaControl } from "@/components/simulation/media-control";
+import { UltrasoundSearch } from "@/components/simulation/ultrasound-search";
 import { LabControl } from "@/components/simulation/lab-control";
 import { MonitorControl } from "@/components/simulation/monitor-control";
 import { RevealToggle } from "@/components/simulation/reveal-toggle";
@@ -190,6 +191,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
             <MonitorControl sim={sim} vitals={vitals} />
             <LabControl sim={sim} />
             <MediaControl sim={sim} />
+            <UltrasoundSearch sim={sim} />
             <SoundControl sim={sim} />
           </div>
         </div>

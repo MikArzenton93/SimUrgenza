@@ -1,6 +1,7 @@
+import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
-import { extractLitflImages } from "./media-sources";
+import { extractLitflImages, type LiveImageResult } from "./media-sources";
 import { traineeViewSchema, type TraineeView } from "./trainee-view";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -145,6 +146,118 @@ export async function getSoundUrl(
     return { ok: false };
   }
   return { ok: true, url: data.signedUrl };
+}
+
+const commonsPageSchema = z.object({
+  title: z.string(),
+  imageinfo: z
+    .array(
+      z.object({
+        thumburl: z.string().url().optional(),
+        url: z.string().url(),
+        descriptionurl: z.string().url(),
+        extmetadata: z.record(z.string(), z.object({ value: z.string() })).optional(),
+      }),
+    )
+    .optional(),
+});
+const commonsResponseSchema = z.object({
+  query: z.object({ pages: z.record(z.string(), commonsPageSchema) }).optional(),
+});
+
+function plainText(value: string | undefined): string {
+  return (value ?? "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function commonsFileTitles(html: string): string[] {
+  const titles = new Set<string>();
+  for (const match of html.matchAll(/https:\/\/commons\.wikimedia\.org\/wiki\/(File:[^"'\s<>]+)/g)) {
+    const raw = match[1];
+    if (!raw) continue;
+    try {
+      const title = decodeURIComponent(raw.replace(/&amp;/g, "&"));
+      if (title.length > 0 && title.length < 500 && !title.includes("|")) titles.add(title);
+    } catch {
+      // Un indirizzo mal formato non deve interrompere gli altri risultati.
+    }
+  }
+  return Array.from(titles).slice(0, 12);
+}
+
+export async function searchCommonsUltrasound(
+  query: string,
+): Promise<{ ok: true; results: LiveImageResult[] } | { ok: false; error: string }> {
+  const term = query.trim();
+  const searchUrl = new URL("https://commons.wikimedia.org/w/index.php");
+  searchUrl.searchParams.set("title", "Special:MediaSearch");
+  searchUrl.searchParams.set("search", /ultrasound|ecograf|sonograph/i.test(term) ? term : `${term} ultrasound`);
+  searchUrl.searchParams.set("type", "image");
+  try {
+    const response = await fetch(searchUrl, {
+      headers: { "User-Agent": "SimUrgenza/1.0 (educational clinical simulation)" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok || new URL(response.url).hostname !== "commons.wikimedia.org") {
+      return { ok: false, error: "La ricerca online non è disponibile adesso. Riprova." };
+    }
+    const html = (await response.text()).slice(0, 1_500_000);
+    if (html.includes("Search is currently too busy")) {
+      return { ok: false, error: "La ricerca di Commons è temporaneamente occupata. Riprova tra poco." };
+    }
+    const titles = commonsFileTitles(html);
+    if (titles.length === 0) return { ok: true, results: [] };
+
+    const apiUrl = new URL("https://commons.wikimedia.org/w/api.php");
+    apiUrl.searchParams.set("action", "query");
+    apiUrl.searchParams.set("format", "json");
+    apiUrl.searchParams.set("titles", titles.join("|"));
+    apiUrl.searchParams.set("prop", "imageinfo");
+    apiUrl.searchParams.set("iiprop", "url|extmetadata");
+    apiUrl.searchParams.set("iiurlwidth", "1200");
+    const metadataResponse = await fetch(apiUrl, {
+      headers: { "User-Agent": "SimUrgenza/1.0 (educational clinical simulation)" },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!metadataResponse.ok) return { ok: false, error: "Non riesco a leggere le immagini trovate. Riprova." };
+    const parsed = commonsResponseSchema.safeParse(await metadataResponse.json());
+    if (!parsed.success || !parsed.data.query) {
+      return { ok: false, error: "La risposta della fonte non è leggibile. Riprova." };
+    }
+
+    const results: LiveImageResult[] = [];
+    for (const page of Object.values(parsed.data.query?.pages ?? {})) {
+      const info = page.imageinfo?.[0];
+      if (!info) continue;
+      const imageUrl = info.thumburl ?? info.url;
+      if (!imageUrl.startsWith("https://") || !info.descriptionurl.startsWith("https://commons.wikimedia.org/")) continue;
+      const metadata = info.extmetadata;
+      const artist = plainText(metadata?.["Artist"]?.value);
+      const licence = plainText(metadata?.["LicenseShortName"]?.value);
+      const description = plainText(metadata?.["ImageDescription"]?.value);
+      const title = description || page.title.replace(/^File:/, "").replace(/_/g, " ");
+      const credit = `${artist || "Autore non indicato"} · ${licence || "Licenza da verificare"} · Wikimedia Commons`;
+      results.push({
+        title: title.slice(0, 300),
+        imageUrl,
+        sourceUrl: info.descriptionurl,
+        credit: credit.slice(0, 300),
+      });
+    }
+    return { ok: true, results: results.slice(0, 12) };
+  } catch (err) {
+    console.error("ricerca ecografie live", err);
+    return { ok: false, error: "La ricerca online non è disponibile adesso. Riprova." };
+  }
 }
 
 export async function findLitflImages(
