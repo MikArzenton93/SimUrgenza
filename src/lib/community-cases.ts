@@ -47,6 +47,11 @@ export function casesInFolder(cases: CommunityCaseSummary[], folderId: string): 
   return cases.filter((item) => item.folderId === folderId);
 }
 
+/** Cartelle in ordine alfabetico, con le lettere accentate al posto giusto. */
+export function sortFoldersByName(folders: CaseFolder[]): CaseFolder[] {
+  return [...folders].sort((a, b) => a.name.localeCompare(b.name, "it"));
+}
+
 /** Traduce il rifiuto del database in un messaggio per chi sta aggiungendo il caso. */
 export function publishErrorMessage(message: string, limit: number): string {
   if (message.includes("community_cases_full")) {
@@ -61,7 +66,7 @@ export function publishErrorMessage(message: string, limit: number): string {
 /** Cartelle ed elenco dei casi: il contenuto di un caso si legge solo quando lo si apre. */
 export async function loadCommunityLibrary(): Promise<CommunityLibrary> {
   const [folders, cases, limit] = await Promise.all([
-    supabase.from("case_folders").select("id, name").order("sort_order").order("name").limit(200),
+    supabase.from("case_folders").select("id, name").order("name").limit(200),
     supabase
       .from("community_cases")
       .select("id, folder_id, title, setting, author_name, created_at")
@@ -72,7 +77,7 @@ export async function loadCommunityLibrary(): Promise<CommunityLibrary> {
   ]);
   if (folders.error || cases.error) throw new Error("Non riesco a leggere la raccolta pubblica.");
   return {
-    folders: folders.data,
+    folders: sortFoldersByName(folders.data),
     cases: cases.data.map((row) => {
       const setting = settingSchema.safeParse(row.setting);
       return {

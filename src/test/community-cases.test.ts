@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { casesInFolder, libraryIsFull, publishErrorMessage, type CommunityCaseSummary } from "@/lib/community-cases";
+import {
+  casesInFolder,
+  libraryIsFull,
+  publishErrorMessage,
+  sortFoldersByName,
+  type CaseFolder,
+  type CommunityCaseSummary,
+} from "@/lib/community-cases";
+
+function folder(id: string, name: string): CaseFolder {
+  return { id, name };
+}
 
 function item(id: string, folderId: string): CommunityCaseSummary {
   return { id, folderId, title: id, setting: "pronto-soccorso", authorName: "", createdAt: "2026-12-27T00:00:00Z" };
@@ -22,5 +33,24 @@ describe("raccolta pubblica dei casi", () => {
     const cases = [item("a", "trauma"), item("b", "acc"), item("c", "trauma")];
     expect(casesInFolder(cases, "trauma").map((c) => c.id)).toEqual(["a", "c"]);
     expect(casesInFolder(cases, "pediatrico")).toEqual([]);
+  });
+
+  it("elenca le cartelle in ordine alfabetico", () => {
+    const folders = [
+      folder("3", "Trauma"),
+      folder("1", "ACC"),
+      folder("4", "Pediatrico"),
+      folder("2", "Ambientale"),
+      folder("5", "Altro"),
+      folder("6", "medico"),
+    ];
+    expect(sortFoldersByName(folders).map((f) => f.name)).toEqual([
+      "ACC",
+      "Altro",
+      "Ambientale",
+      "medico",
+      "Pediatrico",
+      "Trauma",
+    ]);
   });
 });
