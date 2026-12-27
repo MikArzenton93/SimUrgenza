@@ -1,8 +1,18 @@
 import { useState } from "react";
-import { Ambulance, Hospital, Loader2, Play } from "lucide-react";
+import { Ambulance, FilePlus2, FolderOpen, Hospital, Loader2, LogOut, Pencil, Play, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { StartInput, Difficulty, Setting } from "@/lib/simulation";
+import { useSavedCases } from "@/hooks/use-saved-cases";
+import { emptyCase, type ClinicalCase, type StartInput, type Difficulty, type Setting } from "@/lib/simulation";
+import { ManualCaseForm } from "./manual-case-form";
+import { SignInButtons } from "./sign-in-buttons";
+
+interface Editing {
+  initial: ClinicalCase;
+  setting: Setting;
+  savedId: string | null;
+}
 
 const FOCUS_SUGGESTIONS = [
   "STEMI",
@@ -23,11 +33,17 @@ const DIFFICULTIES: { value: Difficulty; label: string; description: string }[] 
 
 export function SetupForm({
   pending,
+  generating,
   onStart,
+  onStartCase,
 }: {
   pending: boolean;
+  generating: boolean;
   onStart: (input: StartInput) => void;
+  onStartCase: (caseData: ClinicalCase, setting: Setting, savedId?: string | null) => void;
 }) {
+  const saved = useSavedCases();
+  const [editing, setEditing] = useState<Editing | null>(null);
   const [difficulty, setDifficulty] = useState<Difficulty>("intermedio");
   const [setting, setSetting] = useState<Setting>("pronto-soccorso");
   const [focus, setFocus] = useState("");
@@ -54,6 +70,29 @@ export function SetupForm({
           </p>
         </div>
 
+        {editing ? (
+          <ManualCaseForm
+            key={editing.savedId ?? "nuovo"}
+            initial={editing.initial}
+            initialSetting={editing.setting}
+            editingSaved={editing.savedId !== null}
+            pending={pending}
+            saving={saved.saving}
+            onCancel={() => setEditing(null)}
+            onStart={(caseData, caseSetting) => onStartCase(caseData, caseSetting, editing.savedId)}
+            onSave={(caseData, caseSetting) => {
+              if (!saved.user) {
+                toast.info("Accedi dalla pagina iniziale per salvare: intanto puoi avviare il caso e salvarlo dal pannello docente.");
+                return;
+              }
+              void saved
+                .save({ id: editing.savedId, setting: caseSetting, caseData })
+                .then((id) => setEditing({ initial: caseData, setting: caseSetting, savedId: id }))
+                .catch(() => undefined);
+            }}
+          />
+        ) : (
+        <>
         <div className="space-y-8 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <section>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -150,7 +189,7 @@ export function SetupForm({
             disabled={pending}
             onClick={submit}
           >
-            {pending ? (
+            {generating ? (
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />
                 Generazione del caso in corso…
@@ -162,16 +201,117 @@ export function SetupForm({
               </>
             )}
           </Button>
-          {pending ? (
+          {generating ? (
             <p className="text-center text-sm text-muted-foreground">
               La generazione può richiedere fino a un minuto: il caso viene costruito su misura.
             </p>
           ) : null}
         </div>
 
+        <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-foreground">Caso manuale</h2>
+              <p className="text-sm text-muted-foreground">Scrivi tu paziente, presentazione, esame obiettivo e parametri.</p>
+            </div>
+            <Button
+              variant="outline"
+              disabled={pending}
+              onClick={() => setEditing({ initial: emptyCase(), setting: "pronto-soccorso", savedId: null })}
+            >
+              <FilePlus2 className="mr-2 h-4 w-4" aria-hidden />
+              Crea un caso
+            </Button>
+          </div>
+        </div>
+
+        <section aria-label="I miei casi" className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
+              <FolderOpen className="h-4 w-4 text-primary" aria-hidden />
+              I miei casi
+            </h2>
+            {saved.user ? (
+              <Button variant="ghost" size="sm" onClick={() => void saved.signOut()}>
+                <LogOut className="mr-2 h-4 w-4" aria-hidden />
+                Esci
+              </Button>
+            ) : null}
+          </div>
+          {!saved.ready ? null : !saved.user ? (
+            <div className="mt-3 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Accedi per salvare i casi e ritrovarli da qualsiasi dispositivo.
+              </p>
+              <SignInButtons onSignIn={(provider) => void saved.signIn(provider)} />
+            </div>
+          ) : (
+            <div className="mt-3">
+              <p className="truncate text-xs text-muted-foreground">{saved.user.email}</p>
+              {saved.loadingCases ? (
+                <p className="mt-3 text-sm text-muted-foreground">Caricamento dei casi…</p>
+              ) : saved.casesError ? (
+                <p className="mt-3 text-sm text-destructive">Non riesco a leggere i casi salvati. Ricarica la pagina.</p>
+              ) : saved.cases.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Nessun caso salvato. Salva un caso manuale o uno generato con «Salva caso».
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {saved.cases.map((item) => (
+                    <li
+                      key={item.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border bg-background p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {item.setting === "territorio" ? "Preospedaliero" : "Pronto Soccorso"} ·{" "}
+                          {new Date(item.updatedAt).toLocaleDateString("it-IT")}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          size="sm"
+                          disabled={pending}
+                          aria-label={`Avvia: ${item.title}`}
+                          onClick={() => onStartCase(item.caseData, item.setting, item.id)}
+                        >
+                          <Play className="h-4 w-4 sm:mr-2" aria-hidden />
+                          <span className="hidden sm:inline">Avvia</span>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Modifica: ${item.title}`}
+                          onClick={() => setEditing({ initial: item.caseData, setting: item.setting, savedId: item.id })}
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Elimina: ${item.title}`}
+                          onClick={() => {
+                            if (window.confirm(`Eliminare «${item.title}»?`)) saved.remove(item.id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </section>
+        </>
+        )}
+
         <p className="mt-8 text-center text-xs leading-relaxed text-muted-foreground">
           I casi sono generati con intelligenza artificiale a scopo esclusivamente didattico e
-          seguono le linee guida AHA, ESC e ACEP. Non utilizzare per decisioni cliniche su pazienti
+          seguono le linee guida AHA, ESC e ACEP e, nel preospedaliero, PHTLS, ITLS e AMLS. Non utilizzare per decisioni cliniche su pazienti
           reali.
         </p>
       </div>

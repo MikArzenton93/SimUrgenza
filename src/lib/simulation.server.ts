@@ -20,6 +20,13 @@ const MODEL = "openai/gpt-6-astra" as const;
 const GUIDELINES =
   "Attieniti alle linee guida più accreditate e aggiornate: 2025 AHA Guidelines for CPR and ECC (Circulation), 2023 ESC Guidelines for the management of acute coronary syndromes, 2025 ESC Guidelines for miocardite e pericardite, ACEP Clinical Policies, e le altre linee guida internazionali pertinenti (es. Surviving Sepsis Campaign, GINA, GOLD, linee guida trauma) quando servono. Non inventare riferimenti bibliografici né dosaggi: usa dosaggi e condotte standard da linee guida.";
 
+const PREHOSPITAL_GUIDELINES =
+  "Scenario preospedaliero: applica inoltre PHTLS (Prehospital Trauma Life Support, NAEMT, 10ª edizione), ITLS (ITLS Course Manual for Emergency Care Providers, 1ª edizione 2025, che sostituisce la 9ª edizione), AMLS (Advanced Medical Life Support, NAEMT, 4ª edizione) per i quadri medici ed ERC Guidelines 2025 per la rianimazione. Principi da rispettare: sicurezza della scena e dinamica dell'evento; valutazione primaria con controllo immediato delle emorragie massive prima di vie aeree, respiro e circolo (XABCDE nel PHTLS, CABC nell'ITLS); trattare subito i pericoli per la vita man mano che vengono identificati; ridurre i tempi sulla scena e non ritardare il trasporto verso l'ospedale adeguato secondo i criteri di triage sul campo; somministrazione ridotta di cristalloidi; prevenire ipossia e ipotensione nel trauma cranico. Sulla scena sono disponibili solo le risorse di un'ambulanza medicalizzata: TC, RX e laboratorio centrale arrivano solo dopo l'ingresso in ospedale.";
+
+function guidelinesFor(setting: StartInput["setting"] | undefined): string {
+  return setting === "territorio" ? `${GUIDELINES} ${PREHOSPITAL_GUIDELINES}` : GUIDELINES;
+}
+
 async function generateStructured<S extends zod.ZodType>(options: {
   name: string;
   instructions: string;
@@ -123,7 +130,7 @@ Regole:
 - "rhythm" (massimo 200 caratteri) deve essere coerente con l’ECG descritto nel caso: indica il ritmo esplicito (es. sinusale, fibrillazione atriale, flutter, tachicardia ventricolare, fibrillazione ventricolare, asistolia) e, solo se pertinenti alla singola derivazione monitorizzata, "QRS larghi", "sopraslivellamento ST", "sottoslivellamento ST", "onde T invertite". Non trasferire automaticamente al monitor alterazioni presenti solo in altre derivazioni dell’ECG a 12 derivazioni.
 - Pazienti adulti.
 - Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
-- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${GUIDELINES}
+- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${guidelinesFor(data.setting)}
 
 ${CATALOG_RULE}`;
 
@@ -176,11 +183,12 @@ Regole:
 - "bloodGas": se in questo turno è eseguito un emogas, i valori attuali (pH, PaO₂, PaCO₂, HCO₃⁻, lattati, BE con unità), una voce per valore; riusa esattamente "caso.bloodGasResults" se il quadro non è cambiato. Altrimenti array vuoto. Non ripetere in "findings" i valori dell'emogas, il referto di ECG o immagini né i risultati di laboratorio già presenti in "caso.laboratoryResults": compariranno al docente come materiale pronto da mostrare.
 - "completedChecklist": gli indici (da 0) delle voci di "caso.checklist" soddisfatte dalle azioni di questo turno e non ancora in "checklistGiaSpuntata".
 - "nextOptions": da 4 a 8 azioni plausibili come prossimo passo nello stato attuale, massimo 8 parole ciascuna, con scelte corrette e 1-2 subottimali non contrassegnate; non ripetere azioni già eseguite né quelle generiche (ossigeno, accesso venoso, monitoraggio, ECG, emogas, RX, ecografia, laboratorio).
-- Tutti i testi in italiano. ${GUIDELINES}
+- Tutti i testi in italiano. ${guidelinesFor(data.setting)}
 
 ${CATALOG_RULE}`;
 
   const input = JSON.stringify({
+    ...(data.setting === "territorio" ? { contesto: "intervento preospedaliero con ambulanza medicalizzata" } : {}),
     caso: data.clinicalCase,
     checklistGiaSpuntata: data.checklistDone,
     ...(data.directive ? { indicazioneDocente: data.directive } : {}),
@@ -214,9 +222,10 @@ Regole:
 - "missedCriticalActions": azioni critiche omesse o eseguite in ritardo (array vuoto se nessuna).
 - "teachingPoints": da 3 a 6 perle didattiche legate al caso.
 - "references": linee guida REALI e pertinenti al caso, con anno e fonte (es. "2025 AHA Guidelines for CPR and ECC, Circulation"; "2023 ESC Guidelines for the management of acute coronary syndromes, European Heart Journal"). Non inventare riferimenti: se non sei certo di un documento specifico, cita solo la linea guida generale dell'ente.
-- Tutto in italiano, tranne i titoli delle linee guida. ${GUIDELINES}`;
+- Tutto in italiano, tranne i titoli delle linee guida. ${guidelinesFor(data.setting)}`;
 
   const input = JSON.stringify({
+    ...(data.setting === "territorio" ? { contesto: "intervento preospedaliero con ambulanza medicalizzata" } : {}),
     caso: data.clinicalCase,
     minutiTotali: data.totalMinutes,
     cronologia: data.history,

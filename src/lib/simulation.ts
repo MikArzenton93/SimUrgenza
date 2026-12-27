@@ -172,6 +172,8 @@ export const debriefSchema = z.object({
 });
 
 export const advanceInputSchema = z.object({
+  /** Scenario: nel preospedaliero valgono anche PHTLS, ITLS e AMLS. */
+  setting: settingSchema.optional(),
   clinicalCase: clinicalCaseInputSchema,
   vitals: vitalsInputSchema,
   history: z.array(turnHistorySchema).max(60),
@@ -184,6 +186,7 @@ export const advanceInputSchema = z.object({
 });
 
 export const debriefInputSchema = z.object({
+  setting: settingSchema.optional(),
   clinicalCase: clinicalCaseInputSchema,
   history: z.array(turnHistorySchema).max(60),
   totalMinutes: z.number(),
@@ -200,6 +203,56 @@ export type TurnHistory = z.infer<typeof turnHistorySchema>;
 export type Debrief = z.infer<typeof debriefSchema>;
 export type AdvanceInput = z.infer<typeof advanceInputSchema>;
 export type DebriefInput = z.infer<typeof debriefInputSchema>;
+
+/** Caso vuoto da cui il docente parte per scriverne uno a mano. */
+export function emptyCase(): ClinicalCase {
+  return {
+    title: "",
+    patientName: "",
+    patientAge: 60,
+    patientSex: "Maschio",
+    patientHistory: "",
+    presentation: "",
+    physicalExam: { ...EMPTY_PHYSICAL_EXAM },
+    checklist: [],
+    quickOptions: [],
+    examMedia: [],
+    laboratoryResults: [],
+    bloodGasResults: [],
+    vitals: {
+      heartRate: 80,
+      systolic: 120,
+      diastolic: 80,
+      spo2: 98,
+      respiratoryRate: 16,
+      etco2: 38,
+      temperature: 36.5,
+      gcs: 15,
+      rhythm: "Ritmo sinusale",
+    },
+    resources: [],
+    imagingSuggestions: [],
+    objectives: [],
+    idealCourse: [],
+    criticalActions: [],
+  };
+}
+
+/** Legge un caso salvato; restituisce null se il contenuto non è un caso valido. */
+export function parseStoredCase(value: unknown): ClinicalCase | null {
+  const parsed = clinicalCaseInputSchema.safeParse(value);
+  if (!parsed.success) return null;
+  const data = parsed.data;
+  const catalogIds: readonly string[] = EXAM_CATALOG_IDS;
+  return {
+    ...data,
+    patientSex: normalizePatientSex(data.patientSex) ?? "Maschio",
+    examMedia: data.examMedia.filter((id): id is z.infer<typeof catalogIdSchema> =>
+      catalogIds.includes(id),
+    ),
+    vitals: { ...data.vitals, etco2: data.vitals.etco2 ?? 38 },
+  };
+}
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
 

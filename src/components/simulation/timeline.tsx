@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ClipboardList, MessageSquare, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import type { Condition } from "@/lib/simulation";
 import { revealKey, type SimEvent } from "@/lib/trainee-view";
 import { RevealToggle } from "./reveal-toggle";
@@ -23,7 +24,9 @@ export function Timeline({
   events,
   revealed,
   onReveal,
+  onEditPresentation,
 }: {
+  onEditPresentation?: (value: string) => void;
   events: SimEvent[];
   revealed: string[];
   onReveal: (keys: string[], show: boolean) => void;
@@ -51,9 +54,21 @@ export function Timeline({
                   onChange={(show) => onReveal([revealKey.presentation], show)}
                 />
               </div>
-              <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-                {event.narrative}
-              </p>
+              {onEditPresentation ? (
+                <Textarea
+                  aria-label="Presentazione del caso"
+                  value={event.narrative}
+                  onChange={(e) => onEditPresentation(e.target.value)}
+                  rows={2}
+                  maxLength={3000}
+                  placeholder="Ciò che i simulanti osservano all'arrivo del paziente"
+                  className="min-h-0 resize-none overflow-hidden [field-sizing:content] px-2 py-1.5 text-sm leading-relaxed"
+                />
+              ) : (
+                <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+                  {event.narrative}
+                </p>
+              )}
             </article>
           );
         }

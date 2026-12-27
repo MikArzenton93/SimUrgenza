@@ -14,6 +14,7 @@ import type {
   Debrief,
   StartInput,
   PhysicalExamStep,
+  Setting,
 } from "@/lib/simulation";
 import { catalogMediaItem, planExamMaterial, type ReadyExam } from "@/lib/exam-ready";
 import type { ComposedTurn } from "@/lib/quick-actions";
@@ -39,6 +40,10 @@ export function useSimulation() {
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [config, setConfig] = useState<StartInput | null>(null);
+  // "preparato": caso scritto a mano o ripreso dai casi salvati, senza generazione.
+  const [origin, setOrigin] = useState<"generato" | "preparato">("generato");
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [caseData, setCaseData] = useState<ClinicalCase | null>(null);
   const [vitals, setVitals] = useState<Vitals | null>(null);
   const [history, setHistory] = useState<TurnHistory[]>([]);
@@ -121,6 +126,49 @@ export function useSimulation() {
     setReadyExams([]);
   }
 
+  function beginCase(data: ClinicalCase, input: StartInput) {
+    clearCaseState();
+    setConfig(input);
+    setCaseData(data);
+    // Le immagini scelte dalla raccolta verificata sono già pronte, ma nascoste.
+    setMedia(
+      (data.examMedia ?? [])
+        .map(catalogMediaItem)
+        .filter((item): item is MediaItem => item !== null),
+    );
+    setCaseOptions(data.quickOptions ?? []);
+    setVitals(data.vitals);
+    setEvents([{ id: nextId.current++, type: "inizio", narrative: data.presentation }]);
+    setPhase("running");
+  }
+
+  /** Avvia un caso scritto a mano o ripreso dai casi salvati, senza generazione. */
+  async function startCase(data: ClinicalCase, setting: Setting, fromSavedId: string | null = null) {
+    setPreparing(true);
+    const credentials = await session.ensure();
+    setPreparing(false);
+    if (!credentials) return;
+    setOrigin("preparato");
+    setSavedId(fromSavedId);
+    beginCase(data, { difficulty: "intermedio", setting });
+  }
+
+  /** Il docente corregge anamnesi o presentazione; i simulanti vedono il testo aggiornato se è rivelato. */
+  function updateCaseText(field: "patientHistory" | "presentation", value: string) {
+    setCaseData((current) =>
+      current
+        ? field === "patientHistory"
+          ? { ...current, patientHistory: value }
+          : { ...current, presentation: value }
+        : current,
+    );
+    if (field === "presentation") {
+      setEvents((list) =>
+        list.map((event) => (event.type === "inizio" ? { ...event, narrative: value } : event)),
+      );
+    }
+  }
+
   const startMutation = useMutation({
     mutationFn: async (input: StartInput) => {
       const [result] = await Promise.all([start({ data: input }), session.ensure()]);
@@ -131,19 +179,9 @@ export function useSimulation() {
         toast.error(result.error);
         return;
       }
-      clearCaseState();
-      setConfig(input);
-      setCaseData(result.data);
-      // Le immagini scelte dalla raccolta verificata sono già pronte, ma nascoste.
-      setMedia(
-        (result.data.examMedia ?? [])
-          .map(catalogMediaItem)
-          .filter((item): item is MediaItem => item !== null),
-      );
-      setCaseOptions(result.data.quickOptions ?? []);
-      setVitals(result.data.vitals);
-      setEvents([{ id: nextId.current++, type: "inizio", narrative: result.data.presentation }]);
-      setPhase("running");
+      setOrigin("generato");
+      setSavedId(null);
+      beginCase(result.data, input);
     },
     onError: () => toast.error("Non riesco a generare il caso. Controlla la connessione e riprova."),
   });
@@ -153,6 +191,7 @@ export function useSimulation() {
       if (!caseData || !vitals) throw new Error("Nessun caso attivo");
       return advance({
         data: {
+          ...(config ? { setting: config.setting } : {}),
           clinicalCase: caseData,
           vitals,
           history,
@@ -233,7 +272,14 @@ export function useSimulation() {
   const debriefMutation = useMutation({
     mutationFn: () => {
       if (!caseData) throw new Error("Nessun caso attivo");
-      return debriefFn({ data: { clinicalCase: caseData, history, totalMinutes } });
+      return debriefFn({
+        data: {
+          ...(config ? { setting: config.setting } : {}),
+          clinicalCase: caseData,
+          history,
+          totalMinutes,
+        },
+      });
     },
     onSuccess: (result) => {
       if (!result.ok) {
@@ -388,7 +434,14 @@ export function useSimulation() {
     monitorBeep,
     debriefShared,
     session,
-    starting: startMutation.isPending,
+    origin,
+    savedId,
+    setSavedId,
+    history,
+    starting: startMutation.isPending || preparing,
+    generating: startMutation.isPending,
+    startCase,
+    updateCaseText,
     advancing: advanceMutation.isPending,
     debriefing: debriefMutation.isPending,
     start: startMutation.mutate,

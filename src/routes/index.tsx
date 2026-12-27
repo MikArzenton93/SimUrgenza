@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Activity, AlertTriangle, CheckCircle2, Flag, Loader2, LogOut, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { SaveCaseButton } from "@/components/simulation/save-case-button";
 import { MediaControl } from "@/components/simulation/media-control";
 import { UltrasoundSearch } from "@/components/simulation/ultrasound-search";
 import { LabControl } from "@/components/simulation/lab-control";
@@ -47,7 +49,14 @@ function Index() {
   const sim = useSimulation();
 
   if (sim.phase === "setup") {
-    return <SetupForm pending={sim.starting} onStart={sim.start} />;
+    return (
+      <SetupForm
+        pending={sim.starting}
+        generating={sim.generating}
+        onStart={sim.start}
+        onStartCase={sim.startCase}
+      />
+    );
   }
   if (sim.phase === "debrief" && sim.debrief && sim.caseData) {
     return (
@@ -117,11 +126,22 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-semibold text-foreground">{caseData.title}</h1>
             <p className="text-xs text-muted-foreground">
-              Pannello docente · {config.difficulty} · {settingLabel}
+              Pannello docente · {sim.origin === "generato" ? config.difficulty : "caso preparato"} ·{" "}
+              {settingLabel}
               {sim.session.credentials ? ` · codice ${sim.session.credentials.code}` : ""}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <SaveCaseButton
+              savedId={sim.savedId}
+              onSaved={sim.setSavedId}
+              setting={config.setting}
+              getCase={() => ({
+                ...caseData,
+                // Prima del primo turno si salvano anche i parametri corretti a mano.
+                vitals: sim.history.length === 0 ? vitals : caseData.vitals,
+              })}
+            />
             <Button
               variant="outline"
               size="sm"
@@ -175,12 +195,23 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
                   onChange={(show) => sim.setRevealedKeys([revealKey.history], show)}
                 />
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {caseData.patientHistory}
-              </p>
+              <Textarea
+                aria-label="Anamnesi"
+                value={caseData.patientHistory}
+                onChange={(e) => sim.updateCaseText("patientHistory", e.target.value)}
+                rows={2}
+                maxLength={3000}
+                placeholder="Anamnesi non inserita"
+                className="mt-2 min-h-0 resize-none overflow-hidden [field-sizing:content] px-2 py-1.5 text-sm leading-relaxed"
+              />
             </section>
             <ExamControl sim={sim} />
-            <Timeline events={sim.events} revealed={sim.revealed} onReveal={sim.setRevealedKeys} />
+            <Timeline
+              events={sim.events}
+              revealed={sim.revealed}
+              onReveal={sim.setRevealedKeys}
+              onEditPresentation={(value) => sim.updateCaseText("presentation", value)}
+            />
             <ReadyExams sim={sim} />
             <CaseChecklist sim={sim} />
             <ActionPanel sim={sim} />

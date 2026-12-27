@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      saved_cases: {
+        Row: {
+          case_data: NonNullable<Json>
+          created_at: string
+          id: string
+          setting: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_data: NonNullable<Json>
+          created_at?: string
+          id?: string
+          setting?: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          case_data?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          setting?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sim_sessions: {
         Row: {
           code: string
