@@ -46,10 +46,10 @@ export function ExamControl({ sim }: { sim: Simulation }) {
                   aria-label={label}
                   value={exam?.[step] ?? ""}
                   onChange={(event) => sim.updateExam(step, event.target.value)}
-                  rows={2}
+                  rows={1}
                   maxLength={600}
                   placeholder="Reperto non inserito"
-                  className="mt-1 min-h-0 resize-none px-2 py-1.5 text-sm"
+                  className="mt-1 min-h-0 resize-none overflow-hidden [field-sizing:content] px-2 py-1.5 text-sm"
                 />
               </div>
               <RevealToggle
