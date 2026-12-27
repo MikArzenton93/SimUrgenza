@@ -6,12 +6,15 @@ import { Input } from "@/components/ui/input";
 import { useSavedCases } from "@/hooks/use-saved-cases";
 import { emptyCase, type ClinicalCase, type StartInput, type Difficulty, type Setting } from "@/lib/simulation";
 import { ManualCaseForm } from "./manual-case-form";
+import { ExampleCases } from "./example-cases";
 import { SignInButtons } from "./sign-in-buttons";
 
 interface Editing {
   initial: ClinicalCase;
   setting: Setting;
   savedId: string | null;
+  editorKey: string;
+  heading: string;
 }
 
 const FOCUS_SUGGESTIONS = [
@@ -72,10 +75,11 @@ export function SetupForm({
 
         {editing ? (
           <ManualCaseForm
-            key={editing.savedId ?? "nuovo"}
+            key={editing.editorKey}
             initial={editing.initial}
             initialSetting={editing.setting}
             editingSaved={editing.savedId !== null}
+            heading={editing.heading}
             pending={pending}
             saving={saved.saving}
             onCancel={() => setEditing(null)}
@@ -87,7 +91,15 @@ export function SetupForm({
               }
               void saved
                 .save({ id: editing.savedId, setting: caseSetting, caseData })
-                .then((id) => setEditing({ initial: caseData, setting: caseSetting, savedId: id }))
+                .then((id) =>
+                  setEditing({
+                    initial: caseData,
+                    setting: caseSetting,
+                    savedId: id,
+                    editorKey: id,
+                    heading: "Modifica il caso salvato",
+                  }),
+                )
                 .catch(() => undefined);
             }}
           />
@@ -217,13 +229,33 @@ export function SetupForm({
             <Button
               variant="outline"
               disabled={pending}
-              onClick={() => setEditing({ initial: emptyCase(), setting: "pronto-soccorso", savedId: null })}
+              onClick={() => setEditing({
+                initial: emptyCase(),
+                setting: "pronto-soccorso",
+                savedId: null,
+                editorKey: "nuovo",
+                heading: "Nuovo caso manuale",
+              })}
             >
               <FilePlus2 className="mr-2 h-4 w-4" aria-hidden />
               Crea un caso
             </Button>
           </div>
         </div>
+
+        <ExampleCases
+          pending={pending}
+          onStartCase={(caseData, caseSetting) => onStartCase(caseData, caseSetting, null)}
+          onAdapt={(item) =>
+            setEditing({
+              initial: item.caseData,
+              setting: item.setting,
+              savedId: null,
+              editorKey: `esempio-${item.id}`,
+              heading: "Adatta il caso di esempio",
+            })
+          }
+        />
 
         <section aria-label="I miei casi" className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -284,7 +316,15 @@ export function SetupForm({
                           size="sm"
                           variant="ghost"
                           aria-label={`Modifica: ${item.title}`}
-                          onClick={() => setEditing({ initial: item.caseData, setting: item.setting, savedId: item.id })}
+                          onClick={() =>
+                          setEditing({
+                            initial: item.caseData,
+                            setting: item.setting,
+                            savedId: item.id,
+                            editorKey: item.id,
+                            heading: "Modifica il caso salvato",
+                          })
+                        }
                         >
                           <Pencil className="h-4 w-4" aria-hidden />
                         </Button>

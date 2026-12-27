@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      example_cases: {
+        Row: {
+          attribution: string
+          case_data: NonNullable<Json>
+          created_at: string
+          id: string
+          setting: string
+          slug: string
+          sort_order: number
+          source_file: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attribution: string
+          case_data: NonNullable<Json>
+          created_at?: string
+          id?: string
+          setting?: string
+          slug: string
+          sort_order?: number
+          source_file: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          attribution?: string
+          case_data?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          setting?: string
+          slug?: string
+          sort_order?: number
+          source_file?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       saved_cases: {
         Row: {
           case_data: NonNullable<Json>

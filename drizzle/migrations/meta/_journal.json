@@ -15,6 +15,13 @@
       "when": 1798386491020,
       "tag": "0001_create_saved_cases",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798387336054,
+      "tag": "0002_create_public_example_cases",
+      "breakpoints": true
     }
   ]
 }

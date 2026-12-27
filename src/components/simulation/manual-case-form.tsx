@@ -67,6 +67,7 @@ export function ManualCaseForm({
   initial,
   initialSetting,
   editingSaved,
+  heading,
   pending,
   saving,
   onCancel,
@@ -76,6 +77,7 @@ export function ManualCaseForm({
   initial: ClinicalCase;
   initialSetting: Setting;
   editingSaved: boolean;
+  heading: string;
   pending: boolean;
   saving: boolean;
   onCancel: () => void;
@@ -146,9 +148,7 @@ export function ManualCaseForm({
   return (
     <div className="space-y-6 rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-foreground">
-          {editingSaved ? "Modifica il caso salvato" : "Nuovo caso manuale"}
-        </h2>
+        <h2 className="text-lg font-semibold text-foreground">{heading}</h2>
         <Button variant="ghost" size="sm" onClick={onCancel}>
           <ArrowLeft className="mr-2 h-4 w-4" aria-hidden />
           Indietro
