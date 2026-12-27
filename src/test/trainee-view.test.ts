@@ -27,7 +27,12 @@ const caseData: ClinicalCase = {
   patientSex: "Femmina",
   patientHistory: "Diabete tipo 2, ipertensione.",
   presentation: "Paziente confusa, febbrile, ipotesa.",
-  laboratoryResults: ["Lattati 4,8 mmol/L", "Emocromo: leucociti 14.000/µL"],
+  laboratoryResults: [
+    "Lattati 4,8 mmol/L",
+    "Emocromo: leucociti 14.000/µL",
+    "pH 7,29",
+    "Creatinina 1,4 mg/dL",
+  ],
   vitals,
   resources: ["Emogas"],
   imagingSuggestions: [],

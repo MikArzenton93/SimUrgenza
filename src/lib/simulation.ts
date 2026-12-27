@@ -64,7 +64,7 @@ export const clinicalCaseSchema = z.object({
   patientSex: patientSexSchema,
   patientHistory: z.string(),
   presentation: z.string(),
-  laboratoryResults: z.array(z.string()).default([]),
+  laboratoryResults: z.array(z.string()).min(4).max(8),
   vitals: vitalsSchema,
   resources: z.array(z.string()),
   imagingSuggestions: z.array(
@@ -83,6 +83,7 @@ export const clinicalCaseSchema = z.object({
 // I casi già aperti possono contenere la dicitura precedente.
 const clinicalCaseInputSchema = clinicalCaseSchema.extend({
   patientSex: z.string().transform(formatPatientSex),
+  laboratoryResults: z.array(z.string()).default([]),
 });
 
 export const conditionSchema = z.enum([
