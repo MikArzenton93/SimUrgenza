@@ -156,3 +156,75 @@
     color: var(--color-foreground);
   }
 }
+
+/* SimUrgenza: identità visiva clinica */
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-monitor: var(--monitor);
+  --color-monitor-foreground: var(--monitor-foreground);
+  --color-monitor-muted: var(--monitor-muted);
+  --color-monitor-line: var(--monitor-line);
+  --color-vital-normal: var(--vital-normal);
+  --color-vital-warning: var(--vital-warning);
+  --color-vital-critical: var(--vital-critical);
+  --color-vital-soft-normal: var(--vital-soft-normal);
+  --color-vital-soft-warning: var(--vital-soft-warning);
+  --color-vital-soft-critical: var(--vital-soft-critical);
+  --color-vital-text-normal: var(--vital-text-normal);
+  --color-vital-text-warning: var(--vital-text-warning);
+  --color-vital-text-critical: var(--vital-text-critical);
+}
+
+:root {
+  --background: oklch(0.975 0.005 230);
+  --primary: oklch(0.45 0.08 215);
+  --accent: oklch(0.94 0.02 215);
+  --accent-foreground: oklch(0.25 0.04 230);
+  --ring: oklch(0.45 0.08 215);
+  --monitor: oklch(0.17 0.02 230);
+  --monitor-foreground: oklch(0.92 0.02 200);
+  --monitor-muted: oklch(0.62 0.03 220);
+  --monitor-line: oklch(1 0 0 / 10%);
+  --vital-normal: oklch(0.78 0.17 155);
+  --vital-warning: oklch(0.82 0.16 85);
+  --vital-critical: oklch(0.68 0.2 25);
+  --vital-soft-normal: oklch(0.95 0.04 155);
+  --vital-soft-warning: oklch(0.96 0.05 90);
+  --vital-soft-critical: oklch(0.95 0.04 25);
+  --vital-text-normal: oklch(0.45 0.1 155);
+  --vital-text-warning: oklch(0.5 0.1 70);
+  --vital-text-critical: oklch(0.5 0.15 25);
+}
+
+.dark {
+  --monitor: oklch(0.13 0.02 230);
+  --vital-soft-normal: oklch(0.3 0.05 155);
+  --vital-soft-warning: oklch(0.32 0.05 85);
+  --vital-soft-critical: oklch(0.32 0.06 25);
+  --vital-text-normal: oklch(0.82 0.12 155);
+  --vital-text-warning: oklch(0.85 0.13 85);
+  --vital-text-critical: oklch(0.78 0.14 25);
+}
+
+@keyframes ecg-draw {
+  0% {
+    stroke-dashoffset: 600;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ecg-trace {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: ecg-draw 4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecg-trace {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
