@@ -226,6 +226,34 @@ export function useSimulation() {
     setVitals((current) => (current ? { ...current, ...patch } : current));
   }
 
+  function updateResults(
+    field: "laboratoryResults" | "bloodGasResults",
+    index: number,
+    value: string,
+  ) {
+    setCaseData((current) => {
+      if (!current) return current;
+      const results = [...(current[field] ?? [])];
+      if (index < 0 || index >= results.length) return current;
+      results[index] = value;
+      return field === "laboratoryResults"
+        ? { ...current, laboratoryResults: results }
+        : { ...current, bloodGasResults: results };
+    });
+  }
+
+  function addResult(field: "laboratoryResults" | "bloodGasResults", value: string) {
+    const text = value.trim();
+    if (!text) return;
+    setCaseData((current) => {
+      if (!current) return current;
+      const results = [...(current[field] ?? []), text];
+      return field === "laboratoryResults"
+        ? { ...current, laboratoryResults: results }
+        : { ...current, bloodGasResults: results };
+    });
+  }
+
   function addMedia(item: Omit<MediaItem, "id">) {
     setMedia((m) => [...m, { ...item, id: `m${nextId.current++}` }]);
   }
@@ -284,6 +312,8 @@ export function useSimulation() {
     setVitalVisible,
     setAllVitalsVisible,
     updateVitals,
+    updateResults,
+    addResult,
     addMedia,
     removeMedia,
     setMediaVisible,

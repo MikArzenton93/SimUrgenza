@@ -120,8 +120,18 @@ describe("ciò che vedono i simulanti", () => {
     expect(buildTraineeView(state()).feed).toEqual([]);
     const view = buildTraineeView(state({ revealed: [revealKey.lab(1)] }));
     expect(view.feed).toEqual([
-      { key: "lab:1", kind: "reperto", text: "Emocromo: leucociti 14.000/µL" },
+      { key: "lab:1", kind: "laboratorio", text: "Emocromo: leucociti 14.000/µL" },
     ]);
+  });
+
+  it("mostra i risultati dell'emogas solo quando il docente li rivela", () => {
+    const result = "pH 7,28; PaO₂ 62 mmHg; PaCO₂ 48 mmHg";
+    const withGas = { ...caseData, bloodGasResults: [result] };
+    expect(buildTraineeView(state({ caseData: withGas })).feed).toEqual([]);
+    const view = buildTraineeView(
+      state({ caseData: withGas, revealed: [revealKey.bloodGas(0)] }),
+    );
+    expect(view.feed).toEqual([{ key: "gas:0", kind: "emogas", text: result }]);
   });
 
   it("mostra solo i parametri vitali resi visibili", () => {

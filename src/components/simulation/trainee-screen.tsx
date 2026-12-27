@@ -20,6 +20,8 @@ const FEED_LABEL: Record<FeedItem["kind"], string> = {
   anamnesi: "Anamnesi",
   evoluzione: "Evoluzione",
   reperto: "Reperto",
+  laboratorio: "Laboratorio",
+  emogas: "Emogas",
   messaggio: "Dal docente",
 };
 
@@ -27,7 +29,9 @@ function FeedIcon({ kind }: { kind: FeedItem["kind"] }) {
   const className = "h-4 w-4 text-primary";
   if (kind === "presentazione") return <Stethoscope className={className} aria-hidden />;
   if (kind === "messaggio") return <MessageSquare className={className} aria-hidden />;
-  if (kind === "reperto") return <FileText className={className} aria-hidden />;
+  if (kind === "reperto" || kind === "laboratorio" || kind === "emogas") {
+    return <FileText className={className} aria-hidden />;
+  }
   return <ClipboardList className={className} aria-hidden />;
 }
 

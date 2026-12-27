@@ -65,6 +65,7 @@ export const clinicalCaseSchema = z.object({
   patientHistory: z.string(),
   presentation: z.string(),
   laboratoryResults: z.array(z.string()).min(4).max(8),
+  bloodGasResults: z.array(z.string()).optional(),
   vitals: vitalsSchema,
   resources: z.array(z.string()),
   imagingSuggestions: z.array(

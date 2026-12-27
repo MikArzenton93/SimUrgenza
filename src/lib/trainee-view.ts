@@ -88,6 +88,7 @@ export const revealKey = {
   message: (eventId: number) => `e${eventId}:m`,
   media: (mediaId: string) => `media:${mediaId}`,
   lab: (index: number) => `lab:${index}`,
+  bloodGas: (index: number) => `gas:${index}`,
 };
 
 export interface SessionState {
@@ -109,7 +110,7 @@ export interface SessionState {
 
 export const feedItemSchema = z.object({
   key: z.string().max(60),
-  kind: z.enum(["presentazione", "anamnesi", "evoluzione", "reperto", "messaggio"]),
+  kind: z.enum(["presentazione", "anamnesi", "evoluzione", "reperto", "laboratorio", "emogas", "messaggio"]),
   text: z.string().max(6000),
   action: z.string().max(2000).optional(),
 });
@@ -168,7 +169,11 @@ export function buildTraineeView(state: SessionState): TraineeView {
   });
   (state.caseData.laboratoryResults ?? []).forEach((result, index) => {
     const key = revealKey.lab(index);
-    available.set(key, { key, kind: "reperto", text: result });
+    available.set(key, { key, kind: "laboratorio", text: result });
+  });
+  (state.caseData.bloodGasResults ?? []).forEach((result, index) => {
+    const key = revealKey.bloodGas(index);
+    available.set(key, { key, kind: "emogas", text: result });
   });
   for (const event of state.events) {
     if (event.type === "azione") {
