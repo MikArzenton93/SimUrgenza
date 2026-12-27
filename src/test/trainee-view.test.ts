@@ -24,9 +24,10 @@ const caseData: ClinicalCase = {
   title: "Shock settico a partenza urinaria",
   patientName: "Maria Rossi",
   patientAge: 72,
-  patientSex: "F",
+  patientSex: "Femmina",
   patientHistory: "Diabete tipo 2, ipertensione.",
   presentation: "Paziente confusa, febbrile, ipotesa.",
+  laboratoryResults: ["Lattati 4,8 mmol/L", "Emocromo: leucociti 14.000/µL"],
   vitals,
   resources: ["Emogas"],
   imagingSuggestions: [],
@@ -108,6 +109,14 @@ describe("ciò che vedono i simulanti", () => {
     expect(json).not.toContain("Manca l'antibiotico precoce");
     expect(json).not.toContain("Emocolture prima dell'antibiotico");
     expect(json).not.toContain("Riconoscere la sepsi");
+  });
+
+  it("mostra i risultati di laboratorio solo quando il docente li rivela", () => {
+    expect(buildTraineeView(state()).feed).toEqual([]);
+    const view = buildTraineeView(state({ revealed: [revealKey.lab(1)] }));
+    expect(view.feed).toEqual([
+      { key: "lab:1", kind: "reperto", text: "Emocromo: leucociti 14.000/µL" },
+    ]);
   });
 
   it("mostra solo i parametri vitali resi visibili", () => {

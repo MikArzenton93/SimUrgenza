@@ -112,6 +112,12 @@ export function useSimulation() {
       clearCaseState();
       setConfig(input);
       setCaseData(result.data);
+      setMedia(
+        (result.data.preparedMedia ?? []).map((item) => ({
+          ...item,
+          id: `m${nextId.current++}`,
+        })),
+      );
       setVitals(result.data.vitals);
       setEvents([{ id: nextId.current++, type: "inizio", narrative: result.data.presentation }]);
       setPhase("running");

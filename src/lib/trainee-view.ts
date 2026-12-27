@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   debriefSchema,
+  formatPatientSex,
   vitalsSchema,
   type ClinicalCase,
   type Condition,
@@ -86,6 +87,7 @@ export const revealKey = {
   finding: (eventId: number, index: number) => `e${eventId}:f${index}`,
   message: (eventId: number) => `e${eventId}:m`,
   media: (mediaId: string) => `media:${mediaId}`,
+  lab: (index: number) => `lab:${index}`,
 };
 
 export interface SessionState {
@@ -164,6 +166,10 @@ export function buildTraineeView(state: SessionState): TraineeView {
     kind: "anamnesi",
     text: state.caseData.patientHistory,
   });
+  (state.caseData.laboratoryResults ?? []).forEach((result, index) => {
+    const key = revealKey.lab(index);
+    available.set(key, { key, kind: "reperto", text: result });
+  });
   for (const event of state.events) {
     if (event.type === "azione") {
       const key = revealKey.narrative(event.id);
@@ -208,7 +214,7 @@ export function buildTraineeView(state: SessionState): TraineeView {
     patient: {
       name: state.caseData.patientName,
       age: state.caseData.patientAge,
-      sex: state.caseData.patientSex,
+      sex: formatPatientSex(state.caseData.patientSex),
     },
     minutes: state.totalMinutes,
     vitals,

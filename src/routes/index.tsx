@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, CheckCircle2, Flag, Loader2, LogOut, Send } fr
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MediaControl } from "@/components/simulation/media-control";
+import { LabControl } from "@/components/simulation/lab-control";
 import { MonitorControl } from "@/components/simulation/monitor-control";
 import { RevealToggle } from "@/components/simulation/reveal-toggle";
 import { SessionCard } from "@/components/simulation/session-card";
@@ -15,6 +16,7 @@ import { ActionPanel } from "@/components/simulation/action-panel";
 import { InstructorPanel } from "@/components/simulation/instructor-panel";
 import { DebriefView } from "@/components/simulation/debrief";
 import { useSimulation, type Simulation } from "@/hooks/use-simulation";
+import { formatPatientSex } from "@/lib/simulation";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -162,7 +164,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
             <section className="rounded-xl border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-foreground">
-                  {caseData.patientName}, {caseData.patientAge} anni, {caseData.patientSex}
+                  {caseData.patientName}, {caseData.patientAge} anni, {formatPatientSex(caseData.patientSex)}
                 </h2>
                 <RevealToggle
                   shown={sim.revealed.includes(revealKey.history)}
@@ -185,6 +187,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
           <div className="space-y-4">
             <SessionCard session={sim.session} />
             <MonitorControl sim={sim} vitals={vitals} />
+            <LabControl sim={sim} />
             <MediaControl sim={sim} />
             <SoundControl sim={sim} />
           </div>

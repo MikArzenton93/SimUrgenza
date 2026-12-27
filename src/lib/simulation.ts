@@ -1,5 +1,30 @@
 import { z } from "zod";
 
+export const patientSexSchema = z.enum(["Maschio", "Femmina"]);
+export type PatientSex = z.infer<typeof patientSexSchema>;
+
+/** Converte i valori dei casi già generati alla dicitura corrente. */
+export function normalizePatientSex(value: string): PatientSex | null {
+  switch (value.trim().toLowerCase()) {
+    case "maschio":
+    case "maschile":
+    case "uomo":
+    case "m":
+      return "Maschio";
+    case "femmina":
+    case "femminile":
+    case "donna":
+    case "f":
+      return "Femmina";
+    default:
+      return null;
+  }
+}
+
+export function formatPatientSex(value: string): string {
+  return normalizePatientSex(value) ?? value;
+}
+
 /** Schemi e tipi condivisi tra client e server (nessun import server-only). */
 
 export const difficultySchema = z.enum(["base", "intermedio", "avanzato"]);
@@ -10,6 +35,16 @@ export const startInputSchema = z.object({
   setting: settingSchema,
   focus: z.string().max(200).optional(),
 });
+
+export const imagingKindSchema = z.enum(["ecg", "rx", "ecografia", "tc", "altro"]);
+
+export const preparedMediaSchema = z.object({
+  kind: imagingKindSchema,
+  title: z.string(),
+  imageUrl: z.string().url(),
+  sourceUrl: z.string().url(),
+});
+export type PreparedMedia = z.infer<typeof preparedMediaSchema>;
 
 export const vitalsSchema = z.object({
   heartRate: z.number(),
@@ -26,21 +61,28 @@ export const clinicalCaseSchema = z.object({
   title: z.string(),
   patientName: z.string(),
   patientAge: z.number(),
-  patientSex: z.string(),
+  patientSex: patientSexSchema,
   patientHistory: z.string(),
   presentation: z.string(),
+  laboratoryResults: z.array(z.string()).default([]),
   vitals: vitalsSchema,
   resources: z.array(z.string()),
   imagingSuggestions: z.array(
     z.object({
-      kind: z.enum(["ecg", "rx", "ecografia", "tc", "altro"]),
+      kind: imagingKindSchema,
       description: z.string(),
       searchTerm: z.string(),
+      sourceUrl: z.string().max(500).default(""),
     }),
   ),
   objectives: z.array(z.string()),
   idealCourse: z.array(z.string()),
   criticalActions: z.array(z.string()),
+});
+
+// I casi già aperti possono contenere la dicitura precedente.
+const clinicalCaseInputSchema = clinicalCaseSchema.extend({
+  patientSex: z.string().transform(formatPatientSex),
 });
 
 export const conditionSchema = z.enum([
@@ -81,7 +123,7 @@ export const debriefSchema = z.object({
 });
 
 export const advanceInputSchema = z.object({
-  clinicalCase: clinicalCaseSchema,
+  clinicalCase: clinicalCaseInputSchema,
   vitals: vitalsSchema,
   history: z.array(turnHistorySchema).max(60),
   action: z.string().min(1).max(2000),
@@ -89,7 +131,7 @@ export const advanceInputSchema = z.object({
 });
 
 export const debriefInputSchema = z.object({
-  clinicalCase: clinicalCaseSchema,
+  clinicalCase: clinicalCaseInputSchema,
   history: z.array(turnHistorySchema).max(60),
   totalMinutes: z.number(),
 });

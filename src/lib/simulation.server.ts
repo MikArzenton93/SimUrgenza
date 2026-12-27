@@ -12,7 +12,10 @@ import {
   type StartInput,
   type AdvanceInput,
   type DebriefInput,
+  type PreparedMedia,
 } from "./simulation";
+import { isLitflUrl } from "./media-sources";
+import { findLitflImages } from "./session.server";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -95,17 +98,51 @@ const DIFFICULTY_TEXT: Record<StartInput["difficulty"], string> = {
     "quadro complesso o subdolamente grave, evoluzione rapida, rischio di arresto se non trattato tempestivamente",
 };
 
-export async function generateCase(data: StartInput): Promise<ApiResult<ClinicalCase>> {
+async function prepareCaseMedia(
+  suggestions: ClinicalCase["imagingSuggestions"],
+): Promise<PreparedMedia[]> {
+  const prepared = await Promise.all(
+    suggestions.slice(0, 5).map(async (suggestion): Promise<PreparedMedia | null> => {
+      const sourceUrl = suggestion.sourceUrl.trim();
+      if (!isLitflUrl(sourceUrl)) return null;
+      const page = await findLitflImages(sourceUrl);
+      if (!page.ok) return null;
+      const tokens = suggestion.searchTerm
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((token) => token.length > 3);
+      const imageUrl =
+        page.images.length === 1
+          ? page.images[0]
+          : page.images.find((url) => tokens.some((token) => url.toLowerCase().includes(token)));
+      if (!imageUrl) return null;
+      return {
+        kind: suggestion.kind,
+        title: suggestion.description,
+        imageUrl,
+        sourceUrl,
+      };
+    }),
+  );
+  return prepared.filter((item): item is PreparedMedia => item !== null);
+}
+
+export async function generateCase(
+  data: StartInput,
+): Promise<ApiResult<ClinicalCase & { preparedMedia: PreparedMedia[] }>> {
   const instructions = `Sei un docente esperto di medicina d'emergenza-urgenza che crea casi clinici per simulazioni con specializzandi. Genera un caso realistico, coerente e didatticamente utile, interamente in italiano.
 
 Regole:
 - Il caso deve essere fisiologicamente coerente: parametri vitali, anamnesi e reperti devono essere compatibili tra loro e con il quadro clinico scelto.
 - "presentation" descrive in 3-6 frasi ciò che i simulanti osservano all'arrivo del paziente (aspetto, sintomi riferiti, primi reperti): NON rivelare la diagnosi.
 - "resources" elenca esami e risorse disponibili nello scenario (es. ECG 12 derivazioni, emogas arterioso, RX torace, ecografia bedside, TAC, esami di laboratorio, presidi per vie aeree).
-- "imagingSuggestions" elenca da 2 a 5 immagini diagnostiche che il docente potrà mostrare ai simulanti quando richiedono l'esame (ECG, RX, ecografia, TC): "description" dice in italiano cosa dovrebbe mostrare l'immagine in questo caso, "searchTerm" è un termine di ricerca breve IN INGLESE adatto a trovarla su Life in the Fast Lane (ECG) o Radiopaedia (imaging), es. "inferior STEMI", "tension pneumothorax". Riservato al docente.
+- "laboratoryResults" elenca da 4 a 8 risultati di laboratorio già disponibili, coerenti con il caso: ogni voce contiene esame, valore, unità e, se utile, range di riferimento. Non includere diagnosi o commenti.
+- "imagingSuggestions" elenca da 2 a 5 immagini diagnostiche che il docente potrà mostrare ai simulanti quando richiedono l'esame (ECG, RX, ecografia, TC): "description" dice in italiano cosa dovrebbe mostrare l'immagine in questo caso, "searchTerm" è un termine di ricerca breve IN INGLESE adatto a trovarla su Life in the Fast Lane (ECG) o Radiopaedia (imaging), es. "inferior STEMI", "tension pneumothorax". "sourceUrl" è l'URL https di una pagina LITFL reale e pertinente, se la conosci; altrimenti usa una stringa vuota. Non inventare URL. Riservato al docente.
 - "objectives", "idealCourse" e "criticalActions" sono riservati al docente: obiettivi didattici, condotta ideale sintetica e azioni critiche attese.
 - I parametri vitali iniziali devono riflettere la gravità del quadro; "rhythm" descrive il ritmo al monitor.
-- Pazienti adulti. ${GUIDELINES}`;
+- Pazienti adulti.
+- Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
+- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${GUIDELINES}`;
 
   const input = JSON.stringify({
     richiesta: "Genera un nuovo caso clinico",
@@ -127,7 +164,8 @@ Regole:
       input,
       schema: clinicalCaseSchema,
     });
-    return { ok: true, data: result };
+    const preparedMedia = await prepareCaseMedia(result.imagingSuggestions);
+    return { ok: true, data: { ...result, preparedMedia } };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
