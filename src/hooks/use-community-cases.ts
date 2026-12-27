@@ -5,11 +5,13 @@ import {
   COMMUNITY_CASES_FALLBACK_LIMIT,
   COMMUNITY_QUERY_KEY,
   addCaseFolder,
+  deleteCaseFolder,
   deleteCommunityCase,
   isLibraryAdmin,
   libraryIsFull,
   loadCommunityLibrary,
   publishCommunityCase,
+  renameCaseFolder,
   type CaseToPublish,
 } from "@/lib/community-cases";
 
@@ -57,6 +59,17 @@ export function useCommunityCases(userId: string | null) {
     onError: (err) => toast.error(message(err, "Non riesco a creare la cartella.")),
   });
 
+  const renameFolder = useMutation({
+    mutationFn: renameCaseFolder,
+    onSuccess: refresh,
+    onError: (err) => toast.error(message(err, "Non riesco a rinominare la cartella.")),
+  });
+  const removeFolder = useMutation({
+    mutationFn: deleteCaseFolder,
+    onSuccess: refresh,
+    onError: (err) => toast.error(message(err, "Non riesco a eliminare la cartella.")),
+  });
+
   return {
     folders: library.data?.folders ?? [],
     cases,
@@ -71,6 +84,8 @@ export function useCommunityCases(userId: string | null) {
     remove: remove.mutate,
     addFolder: addFolder.mutateAsync,
     addingFolder: addFolder.isPending,
+    renameFolder: renameFolder.mutate,
+    removeFolder: removeFolder.mutate,
   };
 }
 

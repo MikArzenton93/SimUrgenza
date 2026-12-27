@@ -120,10 +120,30 @@ export async function deleteCommunityCase(id: string): Promise<void> {
 export async function addCaseFolder(name: string): Promise<void> {
   const { error } = await supabase.from("case_folders").insert({ name: name.trim() });
   if (error) {
-    throw new Error(
-      error.code === "23505" ? "Esiste già una cartella con questo nome." : "Non riesco a creare la cartella.",
-    );
+    throw new Error(folderNameError(error.code, "Non riesco a creare la cartella."));
   }
+}
+
+function folderNameError(code: string | undefined, fallback: string): string {
+  return code === "23505" ? "Esiste già una cartella con questo nome." : fallback;
+}
+
+export async function renameCaseFolder(input: { id: string; name: string }): Promise<void> {
+  const { data, error } = await supabase
+    .from("case_folders")
+    .update({ name: input.name.trim() })
+    .eq("id", input.id)
+    .select("id");
+  if (error || data.length === 0) {
+    throw new Error(folderNameError(error?.code, "Non riesco a rinominare la cartella."));
+  }
+}
+
+/** Una cartella con casi aggiunti dai docenti non si elimina: lo impedisce il database. */
+export async function deleteCaseFolder(id: string): Promise<void> {
+  const { data, error } = await supabase.from("case_folders").delete().eq("id", id).select("id");
+  if (error?.code === "23503") throw new Error("La cartella contiene dei casi: eliminali prima di toglierla.");
+  if (error || data.length === 0) throw new Error("Non riesco a eliminare la cartella.");
 }
 
 export async function isLibraryAdmin(userId: string): Promise<boolean> {

@@ -130,6 +130,31 @@ export function CommunityLibrary({
         </div>
       ) : (
         <div className="mt-4 space-y-2">
+          {library.isAdmin ? (
+            <form
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 pb-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!folderName.trim()) return;
+                void library
+                  .addFolder(folderName)
+                  .then(() => setFolderName(""))
+                  .catch(() => undefined);
+              }}
+            >
+              <Input
+                value={folderName}
+                maxLength={COMMUNITY_FOLDER_MAX}
+                onChange={(e) => setFolderName(e.target.value)}
+                placeholder="Nome di una nuova cartella"
+                aria-label="Nome della nuova cartella"
+              />
+              <Button type="submit" variant="outline" disabled={!folderName.trim() || library.addingFolder}>
+                <FolderPlus className="mr-2 h-4 w-4" aria-hidden />
+                Aggiungi cartella
+              </Button>
+            </form>
+          ) : null}
           {library.folders.map((folder) => {
             const items = casesInFolder(library.cases, folder.id);
             const folderExamples = examples.cases.filter((item) => item.folderId === folder.id);
@@ -140,6 +165,39 @@ export function CommunityLibrary({
                   {folder.name}{" "}
                   <span className="font-normal text-muted-foreground">({total.toLocaleString("it-IT")})</span>
                 </summary>
+                {library.isAdmin ? (
+                  <div className="flex flex-wrap gap-2 px-3 pb-3">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-label={`Rinomina cartella: ${folder.name}`}
+                      onClick={() => {
+                        const name = window.prompt("Nuovo nome della cartella", folder.name)?.trim();
+                        if (name && name !== folder.name) {
+                          library.renameFolder({ id: folder.id, name: name.slice(0, COMMUNITY_FOLDER_MAX) });
+                        }
+                      }}
+                    >
+                      <Pencil className="mr-2 h-4 w-4" aria-hidden />
+                      Rinomina cartella
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={total > 0}
+                      aria-label={`Elimina cartella: ${folder.name}`}
+                      onClick={() => {
+                        if (window.confirm(`Eliminare la cartella «${folder.name}»?`)) library.removeFolder(folder.id);
+                      }}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" aria-hidden />
+                      Elimina cartella
+                    </Button>
+                    {total > 0 ? (
+                      <p className="self-center text-xs text-muted-foreground">Si elimina solo una cartella vuota.</p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {total === 0 ? (
                   <p className="px-4 pb-3 text-sm text-muted-foreground">Nessun caso in questa cartella.</p>
                 ) : (
@@ -220,31 +278,6 @@ export function CommunityLibrary({
           ) : null}
           {examples.error ? (
             <p className="text-sm text-destructive">Non riesco a leggere i casi di esempio.</p>
-          ) : null}
-          {library.isAdmin ? (
-            <form
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 pt-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (!folderName.trim()) return;
-                void library
-                  .addFolder(folderName)
-                  .then(() => setFolderName(""))
-                  .catch(() => undefined);
-              }}
-            >
-              <Input
-                value={folderName}
-                maxLength={COMMUNITY_FOLDER_MAX}
-                onChange={(e) => setFolderName(e.target.value)}
-                placeholder="Nuova cartella"
-                aria-label="Nome della nuova cartella"
-              />
-              <Button type="submit" variant="outline" disabled={!folderName.trim() || library.addingFolder}>
-                <FolderPlus className="mr-2 h-4 w-4" aria-hidden />
-                Aggiungi cartella
-              </Button>
-            </form>
           ) : null}
         </div>
       )}

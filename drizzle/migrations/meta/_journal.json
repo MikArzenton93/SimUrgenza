@@ -43,6 +43,13 @@
       "when": 1798394108544,
       "tag": "0005_community_library_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798394722976,
+      "tag": "0006_case_folders_admin_edit",
+      "breakpoints": true
     }
   ]
 }
