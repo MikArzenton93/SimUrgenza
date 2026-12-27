@@ -158,6 +158,12 @@ export function CommunityLibrary({
               </Button>
             </form>
           ) : null}
+          {library.creatorsError ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
+              <p>Non riesco a leggere gli account dei creatori.</p>
+              <Button size="sm" variant="outline" onClick={() => void library.reloadCreators()}>Riprova account</Button>
+            </div>
+          ) : null}
           {library.folders.map((folder) => {
             const items = casesInFolder(library.cases, folder.id);
             const folderExamples = examples.cases.filter((item) => item.folderId === folder.id);
@@ -220,6 +226,19 @@ export function CommunityLibrary({
                             {item.authorName || "Autore non indicato"} ·{" "}
                             {new Date(item.createdAt).toLocaleDateString("it-IT")}
                           </p>
+                          {library.isAdmin ? (
+                            <p className="mt-1 break-all text-xs text-muted-foreground">
+                              Account creatore: {library.creatorsLoading
+                                ? "Caricamento…"
+                                : library.creatorsError
+                                  ? "Non disponibile"
+                                  : (() => {
+                                      const creator = library.creators.find((entry) => entry.caseId === item.id);
+                                      return creator?.email || creator?.accountId || "Account non più disponibile";
+                                    })()}
+                              <span className="ml-1">· Visibile solo a te</span>
+                            </p>
+                          ) : null}
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <Button

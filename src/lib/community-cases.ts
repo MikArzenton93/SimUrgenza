@@ -4,6 +4,7 @@ import { parseStoredCase, settingSchema, type ClinicalCase, type Setting } from 
 
 export const COMMUNITY_QUERY_KEY = ["raccolta-pubblica"] as const;
 export const COMMUNITY_ADMIN_QUERY_KEY = ["raccolta-pubblica-admin"] as const;
+export const COMMUNITY_CREATORS_QUERY_KEY = ["raccolta-pubblica-creatori"] as const;
 
 /** Usato solo se il database non risponde: il tetto vero è imposto dal database. */
 export const COMMUNITY_CASES_FALLBACK_LIMIT = 500;
@@ -28,6 +29,19 @@ export interface CommunityLibrary {
   folders: CaseFolder[];
   cases: CommunityCaseSummary[];
   limit: number;
+}
+
+export interface CommunityCaseCreator {
+  caseId: string;
+  accountId: string;
+  email: string | null;
+}
+
+/** La funzione nel database verifica l'amministratore prima di leggere gli account. */
+export async function loadCommunityCaseCreators(): Promise<CommunityCaseCreator[]> {
+  const { data, error } = await supabase.rpc("community_case_creators");
+  if (error) throw new Error("Non riesco a leggere gli account dei creatori.");
+  return data.map((row) => ({ caseId: row.case_id, accountId: row.creator_id, email: row.creator_email }));
 }
 
 export interface CaseToPublish {

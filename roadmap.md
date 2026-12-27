@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Mostrare l’account del creatore dei casi pubblici solo all’amministratore: 79 test superati, prova nel browser con il titolare e un visitatore completata; caso temporaneo rimosso.
+
 - [x] Convertire i dieci PDF caricati in casi clinici utilizzabili, conservando autori e attribuzioni.
 - [x] Salvare i casi in una libreria pubblica di esempi, leggibile da tutti ma non modificabile dai visitatori.
 - [x] Aggiungere alla pagina iniziale la libreria con avvio del caso e adattamento di una copia.

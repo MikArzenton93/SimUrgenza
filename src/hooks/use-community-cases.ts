@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import {
   COMMUNITY_ADMIN_QUERY_KEY,
   COMMUNITY_CASES_FALLBACK_LIMIT,
+  COMMUNITY_CREATORS_QUERY_KEY,
   COMMUNITY_QUERY_KEY,
   addCaseFolder,
   deleteCaseFolder,
@@ -10,6 +11,7 @@ import {
   isLibraryAdmin,
   libraryIsFull,
   loadCommunityLibrary,
+  loadCommunityCaseCreators,
   publishCommunityCase,
   renameCaseFolder,
   updateCommunityCase,
@@ -35,8 +37,19 @@ export function useCommunityCases(userId: string | null) {
     staleTime: Infinity,
   });
   const limit = library.data?.limit ?? COMMUNITY_CASES_FALLBACK_LIMIT;
+  const isAdmin = userId !== null && admin.data === true;
+  const creators = useQuery({
+    queryKey: [...COMMUNITY_CREATORS_QUERY_KEY, userId],
+    queryFn: loadCommunityCaseCreators,
+    enabled: isAdmin,
+    staleTime: 30_000,
+    gcTime: 0,
+  });
   const cases = library.data?.cases ?? [];
-  const refresh = () => queryClient.invalidateQueries({ queryKey: COMMUNITY_QUERY_KEY });
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: COMMUNITY_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: COMMUNITY_CREATORS_QUERY_KEY }),
+  ]);
 
   const publish = useMutation({
     mutationFn: (input: CaseToPublish) => publishCommunityCase(input, limit),
@@ -87,7 +100,11 @@ export function useCommunityCases(userId: string | null) {
     loading: library.isPending,
     error: library.isError,
     reload: library.refetch,
-    isAdmin: userId !== null && admin.data === true,
+    isAdmin,
+    creators: isAdmin ? creators.data ?? [] : [],
+    creatorsLoading: isAdmin && creators.isPending,
+    creatorsError: isAdmin && creators.isError,
+    reloadCreators: creators.refetch,
     publish: publish.mutateAsync,
     publishing: publish.isPending,
     update: update.mutateAsync,

@@ -212,6 +212,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      community_case_creators: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          case_id: string
+          creator_email: string
+          creator_id: string
+        }[]
+      }
       community_cases_limit: {
         Args: Record<PropertyKey, never>
         Returns: number

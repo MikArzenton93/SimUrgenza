@@ -64,6 +64,13 @@
       "when": 1798395494617,
       "tag": "0008_community_cases_admin_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798395778186,
+      "tag": "0009_community_case_creators_admin_only",
+      "breakpoints": true
     }
   ]
 }

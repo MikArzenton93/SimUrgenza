@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { supabase } from "@/integrations/supabase/client";
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn() } }));
 import {
   casesInFolder,
   libraryIsFull,
+  loadCommunityCaseCreators,
   publishErrorMessage,
   sortFoldersByName,
   type CaseFolder,
@@ -17,6 +20,27 @@ function item(id: string, folderId: string): CommunityCaseSummary {
 }
 
 describe("raccolta pubblica dei casi", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("legge gli account solo dalla funzione protetta, separati dai casi pubblici", async () => {
+    const rpc = vi.spyOn(supabase, "rpc").mockResolvedValue({
+      data: [{ case_id: "caso-1", creator_id: "account-1", creator_email: "docente@example.com" }],
+      error: null, count: null, status: 200, statusText: "OK",
+    });
+    expect(await loadCommunityCaseCreators()).toEqual([
+      { caseId: "caso-1", accountId: "account-1", email: "docente@example.com" },
+    ]);
+    expect(rpc).toHaveBeenCalledWith("community_case_creators");
+  });
+
+  it("non restituisce account quando il database rifiuta l'accesso", async () => {
+    vi.spyOn(supabase, "rpc").mockResolvedValue({
+      data: null,
+      error: { code: "42501", message: "Accesso riservato", details: "", hint: "", name: "PostgrestError" },
+      count: null, status: 403, statusText: "Forbidden",
+    });
+    await expect(loadCommunityCaseCreators()).rejects.toThrow("Non riesco a leggere gli account dei creatori.");
+  });
   it("accetta casi fino al tetto di 500 e poi è piena", () => {
     expect(libraryIsFull(499, 500)).toBe(false);
     expect(libraryIsFull(500, 500)).toBe(true);
