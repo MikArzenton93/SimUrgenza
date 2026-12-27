@@ -146,7 +146,7 @@ export function SetupForm({
               >
                 <Hospital className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <div>
-                  <div className="font-semibold text-foreground">Pronto Soccorso / DEA</div>
+                  <div className="font-semibold text-foreground">Pronto Soccorso</div>
                   <p className="text-sm text-muted-foreground">Risorse ospedaliere complete</p>
                 </div>
               </button>
@@ -162,7 +162,7 @@ export function SetupForm({
               >
                 <Ambulance className="h-5 w-5 shrink-0 text-primary" aria-hidden />
                 <div>
-                  <div className="font-semibold text-foreground">Territorio</div>
+                  <div className="font-semibold text-foreground">Preospedaliero</div>
                   <p className="text-sm text-muted-foreground">Ambulanza medicalizzata, risorse limitate</p>
                 </div>
               </button>
