@@ -10,3 +10,4 @@
 - [x] Aggiungere modelli normali di laboratorio, emogas, RX torace ed ecografia polmonare senza sovrascrivere gli esami del caso: 75 test superati, verifica automatica OK e prova docente/simulanti completata, incluse immagini reali caricate.
 - [x] Aggiornare entrambi i README con modelli normali e durata dei link audio e completare i controlli di sicurezza: nessun finding nell’analisi approfondita del codice; resta un avviso sulla lettura intenzionalmente pubblica degli esempi.
 - [x] Preparare CHANGELOG.md e il testo della release GitHub v1.0.0.
+- [ ] Configurare GitHub per fork e pull request, mantenendo Lovable sincronizzato sul solo branch main.
