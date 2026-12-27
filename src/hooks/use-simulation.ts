@@ -18,6 +18,7 @@ import type {
 } from "@/lib/simulation";
 import { catalogMediaItem, planExamMaterial, type ReadyExam } from "@/lib/exam-ready";
 import type { ComposedTurn } from "@/lib/quick-actions";
+import { prepareNormalExam, type NormalExamKind } from "@/lib/normal-exams";
 import {
   buildTraineeView,
   revealKey,
@@ -366,6 +367,14 @@ export function useSimulation() {
     if (done) setChecklistSent((list) => list.filter((i) => i !== index));
   }
 
+  function addNormalExam(kind: NormalExamKind) {
+    if (!caseData) return;
+    const prepared = prepareNormalExam(caseData, media, kind);
+    setCaseData(prepared.caseData);
+    setMedia(prepared.media);
+    // Non cambia la visibilità: il docente controlla prima i valori e poi li rivela.
+  }
+
   function updateExam(step: PhysicalExamStep, value: string) {
     setCaseData((current) =>
       current ? { ...current, physicalExam: { ...current.physicalExam, [step]: value } } : current,
@@ -455,6 +464,7 @@ export function useSimulation() {
     updateVitals,
     updateResults,
     addResult,
+    addNormalExam,
     addMedia,
     removeMedia,
     setMediaVisible,

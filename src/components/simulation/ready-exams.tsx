@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { Simulation } from "@/hooks/use-simulation";
 import { EXAM_LABEL, type ReadyExam } from "@/lib/exam-ready";
+import { canPrepareNormalExam, NORMAL_EXAM_LABELS, NORMAL_RESULTS_SOURCE, type NormalExamKind } from "@/lib/normal-exams";
 
 function ReadyItem({ sim, exam }: { sim: Simulation; exam: ReadyExam }) {
   const images = sim.media.filter((item) => exam.keys.includes(`media:${item.id}`));
@@ -94,6 +95,34 @@ export function ReadyExams({ sim }: { sim: Simulation }) {
           Quando i simulanti richiedono ECG, emogas, laboratorio, RX, ecografia o TC, il materiale compare qui.
         </p>
       )}
+      <details className="mt-4 border-t border-border pt-3">
+        <summary className="cursor-pointer text-sm font-semibold text-foreground">Modelli nella norma</summary>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Solo se coerenti con il caso. Non sostituiscono esami già presenti e restano nascosti finché li mostri.
+          Laboratorio ed emogas: esempi per adulti; emogas arterioso in aria ambiente, al livello del mare.
+          Controlla età, ossigenoterapia e valori prima di mostrarli. L’eco è solo polmonare in M-mode, non una FAST completa.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(Object.keys(NORMAL_EXAM_LABELS) as NormalExamKind[]).map((kind) => (
+            <Button
+              key={kind}
+              size="sm"
+              variant="outline"
+              disabled={!sim.caseData || !canPrepareNormalExam(sim.caseData, sim.media, kind)}
+              onClick={() => sim.addNormalExam(kind)}
+            >
+              {NORMAL_EXAM_LABELS[kind]}
+            </Button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Ritrovi i modelli nei riquadri «Laboratorio ed emogas» e «Immagini cliniche», con i comandi per mostrarli.
+          I pulsanti sono disattivati se l’esame è già presente; i modelli numerici non si applicano ai minori.
+        </p>
+        <a href={NORMAL_RESULTS_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-muted-foreground underline">
+          Valori di riferimento: ABIM 2026
+        </a>
+      </details>
     </section>
   );
 }
