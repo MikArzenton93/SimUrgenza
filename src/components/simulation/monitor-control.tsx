@@ -93,6 +93,9 @@ export function MonitorControl({ sim, vitals }: { sim: Simulation; vitals: Vital
           />
         </div>
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        La traccia segue FC e Ritmo rivelati. Specifica nel ritmo eventuali QRS larghi o alterazioni ST/T; l’immagine ECG non viene letta automaticamente.
+      </p>
       <label className="mt-4 flex items-center justify-between gap-3 border-t border-border pt-3 text-sm text-foreground">
         <span>
           Bip del monitor

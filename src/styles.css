@@ -219,7 +219,7 @@
 .ecg-trace {
   stroke-dasharray: 600;
   stroke-dashoffset: 600;
-  animation: ecg-draw 4s linear infinite;
+  animation: ecg-draw 6s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

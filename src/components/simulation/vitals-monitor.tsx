@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { buildEcgTrace, ECG_SECONDS } from "@/lib/ecg-trace";
 import { classifyVital, type VitalKey, type VitalStatus } from "@/lib/simulation";
 import type { TraineeView } from "@/lib/trainee-view";
 
@@ -39,7 +41,15 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
       raw: vitals.temperature,
     },
   ];
-  const showTrace = vitals.heartRate !== undefined || vitals.rhythm !== undefined;
+  const trace = buildEcgTrace(vitals.rhythm, vitals.heartRate);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPlaying(!preference.matches);
+    const onChange = () => setPlaying(!preference.matches);
+    preference.addEventListener("change", onChange);
+    return () => preference.removeEventListener("change", onChange);
+  }, []);
 
   return (
     <section
@@ -57,19 +67,31 @@ export function VitalsMonitor({ vitals, minutes }: { vitals: TraineeView["vitals
         <span className="font-mono text-xs text-monitor-muted">T+{minutes} min</span>
       </div>
 
-      {showTrace ? (
+      {trace ? (
       <div className="px-4 pt-3">
-        <svg viewBox="0 0 600 60" className="h-12 w-full" aria-hidden>
+        <svg viewBox="0 0 600 70" className="h-16 w-full" role="img" aria-label="Traccia ECG simulata" preserveAspectRatio="none">
           <path
+            key={trace}
             className="ecg-trace"
-            d="M0 30 L50 30 L60 30 L68 18 L76 44 L84 30 L120 30 L150 30 L160 30 L168 18 L176 44 L184 30 L220 30 L250 30 L260 30 L268 18 L276 44 L284 30 L320 30 L350 30 L360 30 L368 18 L376 44 L384 30 L420 30 L450 30 L460 30 L468 18 L476 44 L484 30 L520 30 L550 30 L560 30 L568 18 L576 44 L584 30 L600 30"
+            d={trace}
+            pathLength={600}
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
-            style={{ color: "var(--vital-normal)" }}
+            style={{ color: "var(--vital-normal)", animationDuration: `${ECG_SECONDS}s`, animationName: playing ? "ecg-draw" : "none", ...(playing ? {} : { strokeDashoffset: 0 }) }}
           />
         </svg>
+        <div className="flex items-center justify-between gap-2 text-[10px] text-monitor-muted">
+          <span>ECG simulato · singola derivazione · 6 s</span>
+          <button type="button" className="rounded border border-monitor-line px-2 py-1 text-monitor-foreground" onClick={() => setPlaying((value) => !value)}>
+            {playing ? "Ferma traccia" : "Avvia traccia"}
+          </button>
+        </div>
       </div>
+      ) : vitals.heartRate !== undefined || vitals.rhythm !== undefined ? (
+        <p className="px-4 pt-3 text-xs text-monitor-muted">
+          {vitals.rhythm === undefined || vitals.heartRate === undefined ? "Traccia in attesa di FC e ritmo." : "Traccia non disponibile per questo ritmo."}
+        </p>
       ) : null}
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:grid-cols-3">
