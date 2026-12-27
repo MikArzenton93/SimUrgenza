@@ -1,11 +1,11 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
 import { extractLitflImages, pocusSearchSchema, pocusSearchTerm, pocusSearchResults, type LiveImageResult } from "./media-sources";
+import { sessionCutoff } from "./session-rules";
 import { traineeViewSchema, type TraineeView } from "./trainee-view";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const AUDIO_BUCKET = "sim-audio";
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
 function randomCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
@@ -24,26 +24,37 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function removeExpiredSessions(): Promise<void> {
-  const cutoff = new Date(Date.now() - SESSION_TTL_MS).toISOString();
-  const { data: expired } = await supabaseAdmin
-    .from("sim_sessions")
-    .select("code")
-    .lt("updated_at", cutoff)
-    .limit(20);
-  for (const row of expired ?? []) {
-    const { data: files } = await supabaseAdmin.storage.from(AUDIO_BUCKET).list(row.code);
-    if (files && files.length > 0) {
-      await supabaseAdmin.storage
-        .from(AUDIO_BUCKET)
-        .remove(files.map((f) => `${row.code}/${f.name}`));
+/** Eseguita solo dal job pianificato (route cron autenticata), mai da una richiesta pubblica. */
+export async function removeExpiredSessions(): Promise<number> {
+  let removed = 0;
+  for (let batch = 0; batch < 10; batch++) {
+    const { data: expired, error } = await supabaseAdmin
+      .from("sim_sessions")
+      .select("code")
+      .lte("updated_at", sessionCutoff())
+      .limit(20);
+    if (error) throw new Error("lettura sessioni scadute");
+    if (!expired || expired.length === 0) break;
+    for (const row of expired) {
+      const { data: files } = await supabaseAdmin.storage.from(AUDIO_BUCKET).list(row.code);
+      if (files && files.length > 0) {
+        await supabaseAdmin.storage
+          .from(AUDIO_BUCKET)
+          .remove(files.map((f) => `${row.code}/${f.name}`));
+      }
+      // Il filtro sulla scadenza evita di cancellare una sessione ripubblicata nel frattempo.
+      const { error: deleteError } = await supabaseAdmin
+        .from("sim_sessions")
+        .delete()
+        .eq("code", row.code)
+        .lte("updated_at", sessionCutoff());
+      if (!deleteError) removed++;
     }
-    await supabaseAdmin.from("sim_sessions").delete().eq("code", row.code);
   }
+  return removed;
 }
 
 export async function createSession(): Promise<{ code: string; hostToken: string }> {
-  await removeExpiredSessions().catch((err) => console.error("pulizia sessioni", err));
   const hostToken = randomToken();
   const hash = await sha256(hostToken);
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -60,7 +71,7 @@ export async function createSession(): Promise<{ code: string; hostToken: string
   throw new Error("Impossibile creare la sessione");
 }
 
-/** Solo chi possiede la chiave segreta creata con la sessione può modificarla. */
+/** Solo chi possiede la chiave segreta creata con la sessione, finché non è scaduta, può modificarla. */
 async function isHost(code: string, hostToken: string): Promise<boolean> {
   const hash = await sha256(hostToken);
   const { data } = await supabaseAdmin
@@ -68,6 +79,7 @@ async function isHost(code: string, hostToken: string): Promise<boolean> {
     .select("code")
     .eq("code", code)
     .eq("host_token_hash", hash)
+    .gt("updated_at", sessionCutoff())
     .maybeSingle();
   return data !== null;
 }
@@ -83,9 +95,10 @@ export async function publishView(
     .select("version")
     .eq("code", code)
     .eq("host_token_hash", hash)
+    .gt("updated_at", sessionCutoff())
     .maybeSingle();
   if (!current) return { ok: false };
-  const { error } = await supabaseAdmin
+  const { data: updated, error } = await supabaseAdmin
     .from("sim_sessions")
     .update({
       view: view as unknown as Json,
@@ -93,9 +106,11 @@ export async function publishView(
       updated_at: new Date().toISOString(),
     })
     .eq("code", code)
-    .eq("host_token_hash", hash);
+    .eq("host_token_hash", hash)
+    .gt("updated_at", sessionCutoff())
+    .select("code");
   if (error) console.error("pubblicazione vista", error);
-  return { ok: !error };
+  return { ok: !error && (updated?.length ?? 0) > 0 };
 }
 
 export type ViewResult =
@@ -107,6 +122,7 @@ export async function readView(code: string): Promise<ViewResult> {
     .from("sim_sessions")
     .select("view, version")
     .eq("code", code)
+    .gt("updated_at", sessionCutoff())
     .maybeSingle();
   if (!data) return { found: false };
   const parsed = traineeViewSchema.nullable().safeParse(data.view);

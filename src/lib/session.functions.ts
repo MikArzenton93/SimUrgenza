@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { isLitflUrl } from "./media-sources";
+import { AUDIO_EXTENSIONS } from "./session-rules";
 import { traineeViewSchema } from "./trainee-view";
 import {
   createSession,
@@ -35,7 +36,7 @@ export const getTraineeView = createServerFn({ method: "POST" })
 
 export const requestSoundUpload = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
-    hostSchema.extend({ extension: z.string().regex(/^[a-z0-9]{2,5}$/) }).parse(d),
+    hostSchema.extend({ extension: z.enum(AUDIO_EXTENSIONS) }).parse(d),
   )
   .handler(async ({ data }) => createSoundUpload(data.code, data.hostToken, data.extension));
 

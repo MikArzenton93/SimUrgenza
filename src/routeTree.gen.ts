@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SimulantiRouteImport } from './routes/simulanti'
+import { Route as ApiPublicCronCleanupSessionsRouteImport } from './routes/api/public/cron/cleanup-sessions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,41 @@ const SimulantiRoute = SimulantiRouteImport.update({
   path: '/simulanti',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronCleanupSessionsRoute =
+  ApiPublicCronCleanupSessionsRouteImport.update({
+    id: '/api/public/cron/cleanup-sessions',
+    path: '/api/public/cron/cleanup-sessions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/simulanti': typeof SimulantiRoute
+  '/api/public/cron/cleanup-sessions': typeof ApiPublicCronCleanupSessionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/simulanti': typeof SimulantiRoute
+  '/api/public/cron/cleanup-sessions': typeof ApiPublicCronCleanupSessionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/simulanti': typeof SimulantiRoute
+  '/api/public/cron/cleanup-sessions': typeof ApiPublicCronCleanupSessionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/simulanti'
+  fullPaths: '/' | '/simulanti' | '/api/public/cron/cleanup-sessions'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/simulanti'
-  id: '__root__' | '/' | '/simulanti'
+  to: '/' | '/simulanti' | '/api/public/cron/cleanup-sessions'
+  id: '__root__' | '/' | '/simulanti' | '/api/public/cron/cleanup-sessions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SimulantiRoute: typeof SimulantiRoute
+  ApiPublicCronCleanupSessionsRoute: typeof ApiPublicCronCleanupSessionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +76,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SimulantiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/cleanup-sessions': {
+      id: '/api/public/cron/cleanup-sessions'
+      path: '/api/public/cron/cleanup-sessions'
+      fullPath: '/api/public/cron/cleanup-sessions'
+      preLoaderRoute: typeof ApiPublicCronCleanupSessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SimulantiRoute: SimulantiRoute,
+  ApiPublicCronCleanupSessionsRoute: ApiPublicCronCleanupSessionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

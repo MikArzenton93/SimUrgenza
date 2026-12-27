@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { requestSoundUpload, requestSoundUrl } from "@/lib/session.functions";
+import { audioExtension } from "@/lib/session-rules";
 import {
   SOUND_GROUP_LABEL,
   SOUND_LIBRARY,
@@ -72,9 +73,8 @@ export function SoundControl({ sim }: { sim: Simulation }) {
       if (!credentials) throw new Error("Sessione non disponibile.");
       if (!file.type.startsWith("audio/")) throw new Error("Scegli un file audio (mp3, wav, m4a…).");
       if (file.size > MAX_BYTES) throw new Error("Il file supera i 15 MB.");
-      const extension = (file.name.split(".").pop() ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
       const slot = await requestUpload({
-        data: { ...credentials, extension: extension.length >= 2 && extension.length <= 5 ? extension : "mp3" },
+        data: { ...credentials, extension: audioExtension(file.name) },
       });
       if (!slot.ok) throw new Error("Caricamento non autorizzato.");
       const { error } = await supabase.storage
