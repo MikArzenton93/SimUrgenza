@@ -57,6 +57,20 @@ export interface SoundItem {
   id: string;
   title: string;
   url: string;
+  /** Se presente, i simulanti leggono questo al posto del titolo (che rivelerebbe il reperto). */
+  traineeTitle?: string;
+  /** Autore, fonte e licenza, mostrati ai simulanti durante l'ascolto. */
+  credit?: string;
+}
+
+/** Un suono è riproducibile se è un indirizzo https oppure un file della raccolta ospitato dal sito. */
+export function isPlayableSoundUrl(url: string): boolean {
+  if (url.startsWith("/__l5e/assets-v1/")) return !url.includes("..");
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 export interface PlayingSound {
@@ -119,8 +133,9 @@ export const traineeViewSchema = z.object({
     .object({
       nonce: z.number(),
       title: z.string().max(200),
-      url: z.string().url().max(2000),
+      url: z.string().max(2000).refine(isPlayableSoundUrl),
       loop: z.boolean(),
+      credit: z.string().max(300).optional(),
     })
     .nullable(),
   monitorBeep: z.boolean(),
@@ -204,9 +219,10 @@ export function buildTraineeView(state: SessionState): TraineeView {
       state.playing && playingSound
         ? {
             nonce: state.playing.nonce,
-            title: playingSound.title,
+            title: playingSound.traineeTitle ?? playingSound.title,
             url: playingSound.url,
             loop: state.playing.loop,
+            ...(playingSound.credit ? { credit: playingSound.credit } : {}),
           }
         : null,
     monitorBeep: state.monitorBeep && visible.has("heartRate"),

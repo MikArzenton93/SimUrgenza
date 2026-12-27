@@ -135,10 +135,15 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
             </section>
           )}
           {view.sound && audioEnabled ? (
-            <p className="flex items-center gap-2 rounded-xl border border-primary/30 bg-accent p-3 text-sm text-foreground">
-              <Volume2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-              In ascolto: {view.sound.title}
-            </p>
+            <div className="rounded-xl border border-primary/30 bg-accent p-3 text-sm text-foreground">
+              <p className="flex items-center gap-2">
+                <Volume2 className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+                In ascolto: {view.sound.title}
+              </p>
+              {view.sound.credit ? (
+                <p className="mt-1 text-xs text-muted-foreground">Audio: {view.sound.credit}</p>
+              ) : null}
+            </div>
           ) : null}
           {view.sound && !audioEnabled ? (
             <p className="rounded-xl border border-border bg-vital-soft-warning p-3 text-sm text-vital-text-warning">

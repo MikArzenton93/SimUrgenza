@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ClinicalCase, Vitals } from "../lib/simulation";
 import { describeSource, extractLitflImages } from "../lib/media-sources";
-import { buildTraineeView, revealKey, type SessionState } from "../lib/trainee-view";
+import { LIBRARY_SOUND_ITEMS, SOUND_LIBRARY } from "../lib/sound-library";
+import {
+  buildTraineeView,
+  revealKey,
+  traineeViewSchema,
+  type SessionState,
+} from "../lib/trainee-view";
 
 const vitals: Vitals = {
   heartRate: 118,
@@ -123,6 +129,40 @@ describe("ciò che vedono i simulanti", () => {
     expect(buildTraineeView(state({ debrief, debriefShared: true })).debrief?.title).toBe(
       caseData.title,
     );
+  });
+});
+
+describe("raccolta di suoni", () => {
+  it("ogni suono dichiara autore, licenza e pagina di origine", () => {
+    for (const sound of SOUND_LIBRARY) {
+      expect(sound.author, sound.id).not.toBe("");
+      expect(sound.licence, sound.id).toMatch(/^CC/);
+      expect(sound.sourceUrl, sound.id).toMatch(
+        /^https:\/\/(commons\.wikimedia\.org|freesound\.org)\//,
+      );
+    }
+  });
+
+  it("non rivela ai simulanti il nome del reperto, ma mostra i crediti", () => {
+    const view = buildTraineeView(
+      state({
+        sounds: LIBRARY_SOUND_ITEMS,
+        playing: { soundId: "lib:crepitii-polmonite", loop: true, nonce: 1 },
+      }),
+    );
+    expect(view.sound?.title).toBe("Auscultazione");
+    expect(JSON.stringify(view)).not.toContain("Rantoli");
+    expect(view.sound?.credit).toBe("James Heilman, MD · Wikimedia Commons · CC BY-SA 3.0");
+    expect(traineeViewSchema.safeParse(view).success).toBe(true);
+  });
+
+  it("accetta solo suoni https o della raccolta del sito", () => {
+    const view = buildTraineeView(
+      state({ playing: { soundId: "s1", loop: false, nonce: 1 } }),
+    );
+    expect(traineeViewSchema.safeParse(view).success).toBe(true);
+    const tampered = { ...view, sound: { ...view.sound, url: "javascript:alert(1)" } };
+    expect(traineeViewSchema.safeParse(tampered).success).toBe(false);
   });
 });
 

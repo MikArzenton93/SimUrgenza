@@ -18,6 +18,7 @@ import {
   type SoundItem,
   type VitalField,
 } from "@/lib/trainee-view";
+import { LIBRARY_SOUND_ITEMS } from "@/lib/sound-library";
 import { useSessionPublisher } from "@/hooks/use-session";
 
 export type Phase = "setup" | "running" | "debrief";
@@ -59,7 +60,7 @@ export function useSimulation() {
       visibleVitals,
       media,
       spotlightId,
-      sounds,
+      sounds: [...LIBRARY_SOUND_ITEMS, ...sounds],
       playing,
       monitorBeep,
       debrief,
