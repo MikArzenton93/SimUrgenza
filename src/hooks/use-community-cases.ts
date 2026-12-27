@@ -12,6 +12,7 @@ import {
   loadCommunityLibrary,
   publishCommunityCase,
   renameCaseFolder,
+  updateCommunityCase,
   type CaseToPublish,
 } from "@/lib/community-cases";
 
@@ -19,7 +20,7 @@ function message(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
 }
 
-/** Raccolta pubblica: tutti leggono, chi ha fatto l'accesso aggiunge, solo l'amministratore elimina. */
+/** Raccolta pubblica: tutti leggono, chi ha fatto l'accesso aggiunge, solo l'amministratore modifica o elimina. */
 export function useCommunityCases(userId: string | null) {
   const queryClient = useQueryClient();
   const library = useQuery({
@@ -47,6 +48,14 @@ export function useCommunityCases(userId: string | null) {
       toast.error(message(err, "Non riesco ad aggiungere il caso alla raccolta pubblica."));
       return refresh();
     },
+  });
+  const update = useMutation({
+    mutationFn: updateCommunityCase,
+    onSuccess: () => {
+      toast.success("Modifiche salvate nella raccolta pubblica.");
+      return refresh();
+    },
+    onError: (err) => toast.error(message(err, "Non riesco a salvare le modifiche nella raccolta.")),
   });
   const remove = useMutation({
     mutationFn: deleteCommunityCase,
@@ -81,6 +90,8 @@ export function useCommunityCases(userId: string | null) {
     isAdmin: userId !== null && admin.data === true,
     publish: publish.mutateAsync,
     publishing: publish.isPending,
+    update: update.mutateAsync,
+    updating: update.isPending,
     remove: remove.mutate,
     addFolder: addFolder.mutateAsync,
     addingFolder: addFolder.isPending,

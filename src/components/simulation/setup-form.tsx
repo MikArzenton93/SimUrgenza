@@ -15,6 +15,8 @@ interface Editing {
   initial: ClinicalCase;
   setting: Setting;
   savedId: string | null;
+  /** Caso della raccolta pubblica che l'amministratore sta correggendo. */
+  communityId: string | null;
   editorKey: string;
   heading: string;
 }
@@ -89,6 +91,19 @@ export function SetupForm({
             onCancel={() => setEditing(null)}
             onStart={(caseData, caseSetting) => onStartCase(caseData, caseSetting, editing.savedId)}
             onPublish={(caseData, caseSetting) => setPublishTarget({ caseData, setting: caseSetting })}
+            updatingShared={library.updating}
+            onUpdateShared={
+              editing.communityId && library.isAdmin
+                ? (caseData, caseSetting) => {
+                    const id = editing.communityId;
+                    if (!id) return;
+                    void library
+                      .update({ id, setting: caseSetting, caseData })
+                      .then(() => setEditing(null))
+                      .catch(() => undefined);
+                  }
+                : null
+            }
             onSave={(caseData, caseSetting) => {
               if (!saved.user) {
                 toast.info("Accedi dalla pagina iniziale per salvare: intanto puoi avviare il caso e salvarlo dal pannello docente.");
@@ -101,6 +116,7 @@ export function SetupForm({
                     initial: caseData,
                     setting: caseSetting,
                     savedId: id,
+                    communityId: null,
                     editorKey: id,
                     heading: "Modifica il caso salvato",
                   }),
@@ -238,6 +254,7 @@ export function SetupForm({
                 initial: emptyCase(),
                 setting: "pronto-soccorso",
                 savedId: null,
+                communityId: null,
                 editorKey: "nuovo",
                 heading: "Nuovo caso manuale",
               })}
@@ -257,8 +274,19 @@ export function SetupForm({
               initial: caseData,
               setting: caseSetting,
               savedId: null,
+              communityId: null,
               editorKey: `raccolta-${id}`,
               heading: "Adatta una copia del caso",
+            })
+          }
+          onEdit={(caseData, caseSetting, id) =>
+            setEditing({
+              initial: caseData,
+              setting: caseSetting,
+              savedId: null,
+              communityId: id,
+              editorKey: `raccolta-modifica-${id}`,
+              heading: "Modifica il caso della raccolta pubblica",
             })
           }
         />
@@ -327,6 +355,7 @@ export function SetupForm({
                             initial: item.caseData,
                             setting: item.setting,
                             savedId: item.id,
+                            communityId: null,
                             editorKey: item.id,
                             heading: "Modifica il caso salvato",
                           })

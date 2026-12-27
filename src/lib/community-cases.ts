@@ -117,6 +117,24 @@ export async function publishCommunityCase(input: CaseToPublish, limit: number):
 }
 
 /** Riesce solo per l'amministratore: lo garantiscono le regole del database. */
+export async function updateCommunityCase(input: {
+  id: string;
+  setting: Setting;
+  caseData: ClinicalCase;
+}): Promise<void> {
+  const { data, error } = await supabase
+    .from("community_cases")
+    .update({
+      title: input.caseData.title.trim() || "Caso senza titolo",
+      setting: input.setting,
+      case_data: input.caseData as unknown as NonNullable<Json>,
+    })
+    .eq("id", input.id)
+    .select("id");
+  if (error || data.length === 0) throw new Error("Non riesco a salvare le modifiche nella raccolta.");
+}
+
+/** Riesce solo per l'amministratore: lo garantiscono le regole del database. */
 export async function deleteCommunityCase(id: string): Promise<void> {
   const { data, error } = await supabase.from("community_cases").delete().eq("id", id).select("id");
   if (error || data.length === 0) throw new Error("Non riesco a eliminare il caso dalla raccolta.");

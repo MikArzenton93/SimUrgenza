@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderPlus, Library, Loader2, Pencil, Play, RotateCcw, Trash2 } from "lucide-react";
+import { FilePen, FolderPlus, Library, Loader2, Pencil, Play, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,17 +65,20 @@ function ExampleItem({
   );
 }
 
-/** Raccolta pubblica a cartelle: chiunque avvia o adatta una copia; solo l'amministratore elimina. */
+/** Raccolta pubblica a cartelle: chiunque avvia o adatta una copia; solo l'amministratore modifica o elimina. */
 export function CommunityLibrary({
   library,
   pending,
   onStartCase,
   onAdapt,
+  onEdit,
 }: {
   library: CommunityCases;
   pending: boolean;
   onStartCase: (caseData: ClinicalCase, setting: Setting) => void;
   onAdapt: (caseData: ClinicalCase, setting: Setting, id: string) => void;
+  /** Solo per l'amministratore: apre il caso originale della raccolta per correggerlo. */
+  onEdit: (caseData: ClinicalCase, setting: Setting, id: string) => void;
 }) {
   const examples = useExampleCases();
   const folderIds = new Set(library.folders.map((folder) => folder.id));
@@ -241,6 +244,17 @@ export function CommunityLibrary({
                           >
                             <Pencil className="h-4 w-4" aria-hidden />
                           </Button>
+                          {library.isAdmin ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={pending || opening !== null}
+                              aria-label={`Modifica nella raccolta: ${item.title}`}
+                              onClick={() => void open(item, (caseData) => onEdit(caseData, item.setting, item.id))}
+                            >
+                              <FilePen className="h-4 w-4" aria-hidden />
+                            </Button>
+                          ) : null}
                           {library.isAdmin ? (
                             <Button
                               size="sm"

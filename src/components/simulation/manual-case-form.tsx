@@ -74,6 +74,8 @@ export function ManualCaseForm({
   onStart,
   onSave,
   onPublish,
+  onUpdateShared,
+  updatingShared,
 }: {
   initial: ClinicalCase;
   initialSetting: Setting;
@@ -85,6 +87,9 @@ export function ManualCaseForm({
   onStart: (caseData: ClinicalCase, setting: Setting) => void;
   onSave: (caseData: ClinicalCase, setting: Setting) => void;
   onPublish: (caseData: ClinicalCase, setting: Setting) => void;
+  /** Presente solo quando l'amministratore corregge un caso della raccolta pubblica. */
+  onUpdateShared: ((caseData: ClinicalCase, setting: Setting) => void) | null;
+  updatingShared: boolean;
 }) {
   const [draft, setDraft] = useState(initial);
   const [setting, setSetting] = useState(initialSetting);
@@ -303,6 +308,21 @@ export function ManualCaseForm({
           )}
           {editingSaved ? "Salva modifiche" : "Salva caso"}
         </Button>
+        {onUpdateShared ? (
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={!complete || updatingShared}
+            onClick={() => onUpdateShared(build(), setting)}
+          >
+            {updatingShared ? (
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />
+            ) : (
+              <Save className="mr-2 h-5 w-5" aria-hidden />
+            )}
+            Salva le modifiche nella raccolta
+          </Button>
+        ) : null}
         <Button size="lg" variant="outline" disabled={!complete} onClick={() => onPublish(build(), setting)}>
           <Share2 className="mr-2 h-5 w-5" aria-hidden />
           Aggiungi alla raccolta pubblica
