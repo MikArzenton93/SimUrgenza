@@ -18,6 +18,7 @@ import type {
 } from "@/lib/simulation";
 import { catalogMediaItem, planExamMaterial, type ReadyExam } from "@/lib/exam-ready";
 import type { ComposedTurn } from "@/lib/quick-actions";
+import { readRecentCases, rememberGeneratedCase } from "@/lib/case-variety";
 import { prepareNormalExam, type NormalExamKind } from "@/lib/normal-exams";
 import {
   buildTraineeView,
@@ -172,7 +173,11 @@ export function useSimulation() {
 
   const startMutation = useMutation({
     mutationFn: async (input: StartInput) => {
-      const [result] = await Promise.all([start({ data: input }), session.ensure()]);
+      const recent = readRecentCases();
+      const [result] = await Promise.all([
+        start({ data: recent.length > 0 ? { ...input, recent } : input }),
+        session.ensure(),
+      ]);
       return result;
     },
     onSuccess: (result, input) => {
@@ -182,6 +187,7 @@ export function useSimulation() {
       }
       setOrigin("generato");
       setSavedId(null);
+      rememberGeneratedCase(result.data);
       beginCase(result.data, input);
     },
     onError: () => toast.error("Non riesco a generare il caso. Controlla la connessione e riprova."),
@@ -233,10 +239,9 @@ export function useSimulation() {
         const total = current.caseData.checklist?.length ?? 0;
         const completed = turn.completedChecklist.filter((i) => Number.isInteger(i) && i >= 0 && i < total);
         setChecklistDone((done) => [...done, ...completed.filter((i) => !done.includes(i))]);
-        // Le voci spuntate fino all'invio sono già state comunicate al simulatore.
-        setChecklistSent((sent) =>
-          Array.from(new Set([...sent, ...current.checklistDone, ...completed])),
-        );
+        // Solo le voci partite con questo turno (e ancora spuntate) risultano comunicate.
+        const transmitted = (composed.checklist ?? []).filter((i) => current.checklistDone.includes(i));
+        setChecklistSent((sent) => Array.from(new Set([...sent, ...transmitted, ...completed])));
       }
       if (turn.nextOptions.length > 0) setCaseOptions(turn.nextOptions);
       setHistory((h) => [

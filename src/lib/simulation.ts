@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EXAM_CATALOG_IDS } from "./exam-catalog";
+import { recentCasesSchema } from "./case-variety";
 
 export const patientSexSchema = z.enum(["Maschio", "Femmina"]);
 export type PatientSex = z.infer<typeof patientSexSchema>;
@@ -35,6 +36,8 @@ export const startInputSchema = z.object({
   difficulty: difficultySchema,
   setting: settingSchema,
   focus: z.string().max(200).optional(),
+  /** Ultimi casi generati su questo dispositivo, da non ripetere. */
+  recent: recentCasesSchema.optional(),
 });
 
 export const imagingKindSchema = z.enum(["ecg", "rx", "ecografia", "tc", "altro"]);

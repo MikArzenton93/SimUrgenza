@@ -8,6 +8,8 @@ Tutte le modifiche rilevanti di SimUrgenza sono documentate in questo file.
 
 - Raccolta pubblica dei casi organizzata in cartelle (Trauma, ACC, Pediatrico, Medico, Tossicologico, Ambientale, Altro): chiunque la legge, chi ha fatto l'accesso può aggiungere un caso manuale, con un tetto di 500 casi; solo l'amministratore elimina i casi e aggiunge cartelle.
 - I dieci casi di esempio sono ora distribuiti nelle cartelle della raccolta.
+- Varietà dei casi generati: l'app sorteggia i vincoli del caso (area clinica, età, contesto, presentazione, comorbidità, fattore complicante, risorsa mancante, evoluzione attesa) e chiede al modello di non ripetere gli ultimi casi generati sul dispositivo.
+- Timer del caso con evoluzioni a tempo programmate dal docente, automatiche o con conferma.
 
 ## [1.0.0] - 2026-12-27
 

@@ -14,6 +14,7 @@ import {
   type DebriefInput,
 } from "./simulation";
 import { EXAM_CATALOG } from "./exam-catalog";
+import { drawCaseFrame, varietyRequest, VARIETY_RULE } from "./case-variety";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -129,6 +130,7 @@ Regole:
 - I parametri vitali iniziali devono riflettere la gravità del quadro; "rhythm" descrive il ritmo al monitor. "respiratoryRate" è la frequenza respiratoria (FR) in atti/min e "etco2" è la CO₂ teleespiratoria in mmHg: fornisci sempre entrambi, con valori coerenti con ventilazione e perfusione; il docente deciderà se mostrarli.
 - "rhythm" (massimo 200 caratteri) deve essere coerente con l’ECG descritto nel caso: indica il ritmo esplicito (es. sinusale, fibrillazione atriale, flutter, tachicardia ventricolare, fibrillazione ventricolare, asistolia) e, solo se pertinenti alla singola derivazione monitorizzata, "QRS larghi", "sopraslivellamento ST", "sottoslivellamento ST", "onde T invertite". Non trasferire automaticamente al monitor alterazioni presenti solo in altre derivazioni dell’ECG a 12 derivazioni.
 - Pazienti adulti.
+${VARIETY_RULE}
 - Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
 - "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${guidelinesFor(data.setting)}
 
@@ -144,7 +146,9 @@ ${CATALOG_RULE}`;
     focusClinico:
       data.focus && data.focus.trim().length > 0
         ? data.focus
-        : "scegli tu un quadro clinico realistico e didatticamente interessante",
+        : "scegli tu un quadro clinico realistico e didatticamente interessante, dentro l'area clinica della cornice",
+    // Sorteggio a ogni richiesta: il modello riempie la cornice invece di scegliere il caso più tipico.
+    ...varietyRequest(drawCaseFrame(data), data.recent),
   });
 
   try {

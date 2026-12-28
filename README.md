@@ -10,6 +10,8 @@ The application is designed for teaching and teamwork exercises. It is not a cli
 
 - **Creates and edits clinical cases.** The instructor can generate a scenario, write one manually, edit the presentation, history and XABCDE physical examination, or adapt a copy of an existing case.
 - **Adapts to trainee decisions.** Free-text actions, quick options and case checklists drive the evolution of the scenario without requiring every action to be typed manually.
+- **Different cases every time.** For each generation the app draws the case constraints (clinical area, age, context, presentation, comorbidity, complicating factor, missing resource, expected course) and asks the model not to repeat the cases recently generated on that device.
+- **Timer with timed evolutions.** The instructor starts a timer and schedules a deterioration, improvement or cardiac arrest after a set number of minutes; they fire automatically or after the instructor confirms.
 - **Keeps the instructor in control.** The instructor decides when to reveal vital signs, physical findings, laboratory results, blood gases, ECGs, X-rays, ultrasound and CT images.
 - **Provides a dedicated trainee screen.** Trainees open a session link or enter its code on their phone or computer. No trainee account is required, and they see only the information revealed by the instructor.
 - **Simulates a patient monitor.** The trainee monitor displays vital signs and ECG, plethysmography and capnography traces that follow the instructor-controlled case state.

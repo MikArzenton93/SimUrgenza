@@ -17,8 +17,8 @@
 - [x] Raccolta pubblica dei casi a cartelle: aggiunta con accesso, tetto di 500 casi, eliminazione solo dall'amministratore; regole verificate senza accesso, aggiunta ed eliminazione con accesso da provare dal titolare.
 - [x] Distribuire i dieci casi di esempio nelle cartelle della raccolta.
 
-## Idee da realizzare (in attesa della scelta del titolare)
+## Idee (il ventilatore attende la decisione del titolare)
 
 - [ ] Ventilatore per NIV / paziente intubato (idea del 2026-12-28): schermata che il docente attiva sui dispositivi dei simulanti solo quando serve; i simulanti modificano le impostazioni (primo input vero dei partecipanti); l'evoluzione del caso tiene conto di modalità, FiO2, PEEP, pressione di supporto, frequenza e volume, con effetti coerenti su SpO2, etCO2, emogas e quadro clinico. Da definire: parametri per NIV e per intubato, limiti di sicurezza degli input, come il docente vede e registra le modifiche in linea temporale e debriefing.
-- [ ] Varietà dei casi generati (idea del 2026-12-28): l'app sorteggia da liste proprie i vincoli del caso (fascia d'età, contesto, presentazione tipica/atipica, comorbidità, fattore complicante, risorsa mancante, evoluzione attesa) e passa al modello gli ultimi casi generati da non ripetere. Alternativa: prima 5 spunti diversi, poi sviluppo di uno scelto a caso. Da evitare: alzare la temperatura del modello. Combinazione consigliata: liste di vincoli + lista anti-ripetizione.
-- [ ] Timer del caso con evoluzioni a tempo (idea del 2026-12-28): timer avviato a inizio caso e opzioni di evoluzione clinica che scattano dopo un certo tempo, sempre sotto il controllo del docente.
+- [x] Varietà dei casi generati: vincoli sorteggiati dall'app (area clinica, età, sesso, contesto, presentazione, comorbidità, fattore complicante, risorsa mancante, evoluzione attesa) più elenco degli ultimi 12 casi del dispositivo da non ripetere; 92 test e prova nel browser superati.
+- [x] Timer del caso con evoluzioni a tempo: avvio, pausa e azzeramento dal docente, evoluzioni programmate che partono da sole o dopo conferma; prova nel browser superata.

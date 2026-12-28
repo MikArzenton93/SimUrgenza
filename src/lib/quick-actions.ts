@@ -54,7 +54,7 @@ export const COURSE_LABEL: Record<Course, string> = {
   arresto: "Arresto cardiaco",
 };
 
-const COURSE_DIRECTIVE: Record<Exclude<Course, "auto">, string> = {
+export const COURSE_DIRECTIVE: Record<Exclude<Course, "auto">, string> = {
   miglioramento: "Il paziente deve migliorare in questo turno.",
   stabile: "Il paziente deve restare stabile in questo turno.",
   peggioramento: "Il paziente deve peggiorare in questo turno.",
@@ -69,6 +69,8 @@ export interface ComposedTurn {
   action: string;
   /** Indicazione riservata sull'andamento; assente quando decide il simulatore. */
   directive?: string;
+  /** Indici delle voci della checklist trasmesse con questo turno. */
+  checklist?: number[];
 }
 
 /** Unisce voci spuntate e testo libero; restituisce null se non c'è nulla da inviare. */

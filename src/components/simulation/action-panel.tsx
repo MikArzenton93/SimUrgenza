@@ -87,8 +87,8 @@ export function ActionPanel({ sim }: { sim: Simulation }) {
   const disabled = pending || sim.conclusion !== null;
 
   const checklist = sim.caseData?.checklist ?? [];
-  const pendingChecklist = sim.checklistDone
-    .filter((index) => !sim.checklistSent.includes(index))
+  const pendingIndexes = sim.checklistDone.filter((index) => !sim.checklistSent.includes(index));
+  const pendingChecklist = pendingIndexes
     .map((index) => checklist[index])
     .filter((item): item is string => item !== undefined);
   const turn = composeTurn({ selected: [...pendingChecklist, ...selected], note, course });
@@ -100,7 +100,7 @@ export function ActionPanel({ sim }: { sim: Simulation }) {
 
   function submit() {
     if (!turn || disabled) return;
-    sim.submitAction(turn);
+    sim.submitAction({ ...turn, checklist: pendingIndexes });
     setSelected([]);
     setCourse("auto");
     setNote("");

@@ -16,6 +16,7 @@ import { revealKey } from "@/lib/trainee-view";
 import { SetupForm } from "@/components/simulation/setup-form";
 import { Timeline } from "@/components/simulation/timeline";
 import { ActionPanel, CaseChecklist } from "@/components/simulation/action-panel";
+import { CaseTimer } from "@/components/simulation/case-timer";
 import { ExamControl } from "@/components/simulation/exam-control";
 import { ReadyExams } from "@/components/simulation/ready-exams";
 import { InstructorPanel } from "@/components/simulation/instructor-panel";
@@ -184,6 +185,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
             <InstructorPanel caseData={caseData} />
           </div>
           <div className="min-w-0 space-y-4">
+            <CaseTimer sim={sim} />
             <section className="rounded-xl border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-foreground">

@@ -10,6 +10,8 @@ L'applicazione è destinata alla didattica e agli esercizi di lavoro in équipe.
 
 - **Crea e modifica casi clinici.** Il docente può generare uno scenario, scriverlo manualmente, modificare presentazione, anamnesi ed esame obiettivo XABCDE oppure adattare una copia di un caso esistente.
 - **Si adatta alle decisioni dei simulanti.** Azioni in testo libero, opzioni rapide e checklist fanno evolvere lo scenario senza obbligare il docente a scrivere ogni intervento.
+- **Casi sempre diversi.** A ogni generazione l'app sorteggia i vincoli del caso (area clinica, età, contesto, presentazione, comorbidità, fattore complicante, risorsa mancante, evoluzione attesa) e chiede di non ripetere gli ultimi casi generati sul dispositivo.
+- **Timer con evoluzioni a tempo.** Il docente avvia il timer e programma peggioramenti, miglioramenti o un arresto dopo un certo numero di minuti; partono da soli o dopo la sua conferma.
 - **Lascia il controllo al docente.** Il docente decide quando mostrare parametri vitali, reperti obiettivi, esami di laboratorio, emogas, ECG, radiografie, ecografie e TC.
 - **Offre uno schermo dedicato ai simulanti.** I simulanti aprono il link della sessione o inseriscono il codice sul proprio telefono o computer. Non serve un account e vedono soltanto le informazioni rivelate dal docente.
 - **Simula il monitor del paziente.** Il monitor mostra parametri vitali e tracce di ECG, pletismografia e capnografia coerenti con lo stato del caso controllato dal docente.
