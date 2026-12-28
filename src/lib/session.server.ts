@@ -3,6 +3,8 @@ import type { Json } from "@/integrations/supabase/types";
 import { extractLitflImages, pocusSearchSchema, pocusSearchTerm, pocusSearchResults, type LiveImageResult } from "./media-sources";
 import { sessionCutoff, sessionSoundPath, sessionSoundUrl } from "./session-rules";
 import { traineeViewSchema, type TraineeView } from "./trainee-view";
+import { clampVentilatorSettings, ventilatorSettingsSchema, type VentilatorSettings } from "./ventilator";
+import { z } from "zod";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const AUDIO_BUCKET = "sim-audio";
@@ -102,6 +104,8 @@ export async function publishView(
     .from("sim_sessions")
     .update({
       view: view as unknown as Json,
+      // Spento o nascosto il ventilatore, le impostazioni inviate dai simulanti non servono più.
+      ...(view?.ventilator ? {} : { trainee_input: null }),
       version: current.version + 1,
       updated_at: new Date().toISOString(),
     })
@@ -127,6 +131,53 @@ export async function readView(code: string): Promise<ViewResult> {
   if (!data) return { found: false };
   const parsed = traineeViewSchema.nullable().safeParse(data.view);
   return { found: true, version: data.version, view: parsed.success ? parsed.data : null };
+}
+
+const traineeInputSchema = z.object({
+  ventilator: z.object({ settings: ventilatorSettingsSchema, nonce: z.string().max(40) }),
+});
+
+/**
+ * Unico dato che i simulanti possono scrivere: le impostazioni del ventilatore, entro i limiti di
+ * sicurezza, e solo mentre il docente lo mostra in una sessione non scaduta. Non tocca la vista pubblicata.
+ */
+export async function saveTraineeVentilator(
+  code: string,
+  settings: VentilatorSettings,
+): Promise<{ ok: boolean }> {
+  const session = await readView(code);
+  if (!session.found || !session.view?.ventilator) return { ok: false };
+  const input = {
+    ventilator: {
+      settings: clampVentilatorSettings(session.view.ventilator.support, settings),
+      nonce: randomToken().slice(0, 16),
+    },
+  };
+  const { data, error } = await supabaseAdmin
+    .from("sim_sessions")
+    .update({ trainee_input: input as unknown as Json })
+    .eq("code", code)
+    .gt("updated_at", sessionCutoff())
+    .select("code");
+  if (error) console.error("impostazioni ventilatore", error);
+  return { ok: !error && (data?.length ?? 0) > 0 };
+}
+
+/** Solo il docente legge ciò che i simulanti hanno inviato. */
+export async function readTraineeVentilator(
+  code: string,
+  hostToken: string,
+): Promise<{ settings: VentilatorSettings; nonce: string } | null> {
+  const hash = await sha256(hostToken);
+  const { data } = await supabaseAdmin
+    .from("sim_sessions")
+    .select("trainee_input")
+    .eq("code", code)
+    .eq("host_token_hash", hash)
+    .gt("updated_at", sessionCutoff())
+    .maybeSingle();
+  const parsed = traineeInputSchema.safeParse(data?.trainee_input);
+  return parsed.success ? parsed.data.ventilator : null;
 }
 
 export async function createSoundUpload(

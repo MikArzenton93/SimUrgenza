@@ -17,6 +17,8 @@ import { SetupForm } from "@/components/simulation/setup-form";
 import { Timeline } from "@/components/simulation/timeline";
 import { ActionPanel, CaseChecklist } from "@/components/simulation/action-panel";
 import { CaseTimer } from "@/components/simulation/case-timer";
+import { StageControl } from "@/components/simulation/stage-control";
+import { VentilatorControl } from "@/components/simulation/ventilator-control";
 import { ExamControl } from "@/components/simulation/exam-control";
 import { ReadyExams } from "@/components/simulation/ready-exams";
 import { InstructorPanel } from "@/components/simulation/instructor-panel";
@@ -186,6 +188,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
           </div>
           <div className="min-w-0 space-y-4">
             <CaseTimer sim={sim} />
+            <StageControl sim={sim} />
             <section className="rounded-xl border border-border bg-card p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-foreground">
@@ -222,6 +225,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
           <div className="space-y-4">
             <SessionCard session={sim.session} />
             <MonitorControl sim={sim} vitals={vitals} />
+            <VentilatorControl sim={sim} />
             <LabControl sim={sim} />
             <MediaControl sim={sim} />
             <UltrasoundSearch sim={sim} />

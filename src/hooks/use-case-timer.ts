@@ -3,6 +3,7 @@ import type { Simulation } from "@/hooks/use-simulation";
 import {
   composeTimedTurn,
   nextDueEvolution,
+  timedStages,
   type TimedCourse,
   type TimedEvolution,
   type TimedStatus,
@@ -13,9 +14,10 @@ export function useCaseTimer(sim: Simulation) {
   const [accumulated, setAccumulated] = useState(0);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(0);
-  const [items, setItems] = useState<TimedEvolution[]>([]);
+  // Gli stati del caso con un tempo sono già in elenco all'apertura: scattano solo a timer avviato.
+  const [items, setItems] = useState<TimedEvolution[]>(() => timedStages(sim.caseData?.stages ?? []));
   const [askFirst, setAskFirst] = useState(false);
-  const nextId = useRef(1);
+  const nextId = useRef(items.length + 1);
 
   useEffect(() => {
     if (startedAt === null) return;
@@ -33,6 +35,11 @@ export function useCaseTimer(sim: Simulation) {
 
   function apply(item: TimedEvolution) {
     if (blocked) return;
+    if (item.stage) {
+      // Uno stato preparato si applica subito, senza chiamare l'IA.
+      setStatus(item.id, sim.applyStage(item.stage.id) ? "applicata" : "in-attesa");
+      return;
+    }
     setStatus(item.id, "in-corso");
     sim.submitAction(composeTimedTurn(item), {
       // Se l'evoluzione non riesce resta in attesa: il docente decide se riprovare.
@@ -73,10 +80,13 @@ export function useCaseTimer(sim: Simulation) {
         list.map((item) => (item.status === "in-attesa" ? { ...item, status: "programmata" } : item)),
       );
     },
-    add(minutes: number, course: TimedCourse, note: string) {
+    add(minutes: number, course: TimedCourse, note: string, stage?: { id: string; name: string }) {
       const id = nextId.current++;
       setItems((list) =>
-        [...list, { id, atSeconds: minutes * 60, course, note: note.trim(), status: "programmata" as const }].sort(
+        [
+          ...list,
+          { id, atSeconds: minutes * 60, course, note: note.trim(), status: "programmata" as const, ...(stage ? { stage } : {}) },
+        ].sort(
           (a, b) => a.atSeconds - b.atSeconds || a.id - b.id,
         ),
       );

@@ -1,0 +1,2 @@
+ALTER TABLE public.sim_sessions ADD COLUMN trainee_input jsonb;
+COMMENT ON COLUMN public.sim_sessions.trainee_input IS 'Ultime impostazioni inviate dai simulanti (ventilatore); scritte solo dal server mentre il docente tiene attivo il ventilatore.';

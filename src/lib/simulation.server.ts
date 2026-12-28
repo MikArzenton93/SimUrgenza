@@ -5,6 +5,12 @@ import {
   clinicalCaseSchema,
   turnResultSchema,
   debriefSchema,
+  caseAssistResultSchema,
+  stageDraftSchema,
+  type CaseAssistInput,
+  type CaseAssistResult,
+  type StageDraft,
+  type StageDraftInput,
   type ApiResult,
   type ClinicalCase,
   type TurnResult,
@@ -14,6 +20,7 @@ import {
   type DebriefInput,
 } from "./simulation";
 import { EXAM_CATALOG } from "./exam-catalog";
+import { describeVentilator } from "./ventilator";
 import { drawCaseFrame, varietyRequest, VARIETY_RULE } from "./case-variety";
 
 const MODEL = "openai/gpt-6-astra" as const;
@@ -110,13 +117,8 @@ const CATALOG_TEXT = EXAM_CATALOG.map((entry) => `${entry.id} — ${entry.kind} 
 const CATALOG_RULE = `Raccolta di immagini verificate (identificativo — tipo — reperto):
 ${CATALOG_TEXT}`;
 
-export async function generateCase(
-  data: StartInput,
-): Promise<ApiResult<ClinicalCase>> {
-  const instructions = `Sei un docente esperto di medicina d'emergenza-urgenza che crea casi clinici per simulazioni con specializzandi. Genera un caso realistico, coerente e didatticamente utile, interamente in italiano.
-
-Regole:
-- Il caso deve essere fisiologicamente coerente: parametri vitali, anamnesi e reperti devono essere compatibili tra loro e con il quadro clinico scelto.
+/** Regole sui campi del caso, comuni alla generazione e all'assistente dei casi manuali. */
+const CASE_FIELD_RULES = `- Il caso deve essere fisiologicamente coerente: parametri vitali, anamnesi e reperti devono essere compatibili tra loro e con il quadro clinico scelto.
 - "presentation" descrive in 3-6 frasi ciò che i simulanti osservano all'arrivo del paziente (aspetto, sintomi riferiti, primi reperti): NON rivelare la diagnosi.
 - "physicalExam" è l'esame obiettivo iniziale secondo XABCDE, con reperti concreti e coerenti con il caso, 1-2 frasi telegrafiche per voce: "x" emorragie massive esterne, "a" vie aeree, "b" respiro (ispezione, auscultazione, lavoro respiratorio), "c" circolo (polsi, cute, refill, toni cardiaci, giugulari), "d" stato neurologico (coscienza, pupille, deficit, glicemia se nota), "e" esposizione (cute, temperatura, addome, arti, segni di trauma). Scrivi sempre ogni voce, anche se negativa (es. "Nessuna emorragia esterna visibile"). Solo reperti, mai la diagnosi.
 - "checklist" elenca da 5 a 12 azioni attese in questo caso, in ordine cronologico, ciascuna spuntabile dal docente quando i simulanti la eseguono: voci brevi (massimo 10 parole), concrete e specifiche del caso (es. "ECG a 12 derivazioni entro 10 minuti", "ASA 300 mg per os"). Riservata al docente.
@@ -128,11 +130,29 @@ Regole:
 - "imagingSuggestions" elenca da 2 a 5 immagini diagnostiche che il docente potrà mostrare ai simulanti quando richiedono l'esame (ECG, RX, ecografia, TC): "description" dice in italiano cosa dovrebbe mostrare l'immagine in questo caso, "searchTerm" è un termine di ricerca breve IN INGLESE adatto a trovarla su Life in the Fast Lane (ECG) o Radiopaedia (imaging), es. "inferior STEMI", "tension pneumothorax". "sourceUrl" è l'URL https di una pagina LITFL reale e pertinente, se la conosci; altrimenti usa una stringa vuota. Non inventare URL. Riservato al docente.
 - "objectives", "idealCourse" e "criticalActions" sono riservati al docente: obiettivi didattici, condotta ideale sintetica e azioni critiche attese.
 - I parametri vitali iniziali devono riflettere la gravità del quadro; "rhythm" descrive il ritmo al monitor. "respiratoryRate" è la frequenza respiratoria (FR) in atti/min e "etco2" è la CO₂ teleespiratoria in mmHg: fornisci sempre entrambi, con valori coerenti con ventilazione e perfusione; il docente deciderà se mostrarli.
-- "rhythm" (massimo 200 caratteri) deve essere coerente con l’ECG descritto nel caso: indica il ritmo esplicito (es. sinusale, fibrillazione atriale, flutter, tachicardia ventricolare, fibrillazione ventricolare, asistolia) e, solo se pertinenti alla singola derivazione monitorizzata, "QRS larghi", "sopraslivellamento ST", "sottoslivellamento ST", "onde T invertite". Non trasferire automaticamente al monitor alterazioni presenti solo in altre derivazioni dell’ECG a 12 derivazioni.
+- "rhythm" (massimo 200 caratteri) deve essere coerente con l’ECG descritto nel caso: indica il ritmo esplicito (es. sinusale, fibrillazione atriale, flutter, tachicardia ventricolare, fibrillazione ventricolare, asistolia) e, solo se pertinenti alla singola derivazione monitorizzata, "QRS larghi", "sopraslivellamento ST", "sottoslivellamento ST", "onde T invertite". Non trasferire automaticamente al monitor alterazioni presenti solo in altre derivazioni dell’ECG a 12 derivazioni.`;
+
+const CASE_STYLE_RULES = `- Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
+- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna").`;
+
+const STAGE_RULES = `- Uno stato descrive come si presenta il paziente in un momento successivo a quello iniziale (es. intermedio, avanzato), deciso dal docente.
+- "name": massimo 6 parole, riservato al docente (es. "Shock scompensato").
+- "description": 2-4 frasi su ciò che i simulanti osservano in quello stato, senza rivelare la diagnosi.
+- "vitals": tutti i parametri in quello stato, coerenti con la descrizione e con il caso, compresi "rhythm", "respiratoryRate" ed "etco2".
+- "physicalExam": l'esame obiettivo XABCDE completo in quello stato, 1-2 frasi telegrafiche per voce, solo reperti.
+- "bloodGasResults": i valori dell'emogas in quello stato (pH, PaO₂, PaCO₂, HCO₃⁻, lattati, BE con unità), una voce per valore, se l'emogas è pertinente; altrimenti lista vuota.
+- "afterMinutes": i minuti di timer dopo i quali lo stato deve scattare da solo, solo se il docente indica un tempo (numero intero tra 1 e 180); altrimenti null.`;
+
+export async function generateCase(
+  data: StartInput,
+): Promise<ApiResult<ClinicalCase>> {
+  const instructions = `Sei un docente esperto di medicina d'emergenza-urgenza che crea casi clinici per simulazioni con specializzandi. Genera un caso realistico, coerente e didatticamente utile, interamente in italiano.
+
+Regole:
+${CASE_FIELD_RULES}
 - Pazienti adulti.
 ${VARIETY_RULE}
-- Per "objectives", "criticalActions", "idealCourse" e "resources": voci brevi e telegrafiche, massimo 12 parole ciascuna, senza ripetizioni.
-- "patientSex" deve essere esattamente "Maschio" oppure "Femmina" (non "Maschile", "Femminile", "Uomo" o "Donna"). ${guidelinesFor(data.setting)}
+${CASE_STYLE_RULES} ${guidelinesFor(data.setting)}
 
 ${CATALOG_RULE}`;
 
@@ -187,6 +207,8 @@ Regole:
 - "bloodGas": se in questo turno è eseguito un emogas, i valori attuali (pH, PaO₂, PaCO₂, HCO₃⁻, lattati, BE con unità), una voce per valore; riusa esattamente "caso.bloodGasResults" se il quadro non è cambiato. Altrimenti array vuoto. Non ripetere in "findings" i valori dell'emogas, il referto di ECG o immagini né i risultati di laboratorio già presenti in "caso.laboratoryResults": compariranno al docente come materiale pronto da mostrare.
 - "completedChecklist": gli indici (da 0) delle voci di "caso.checklist" soddisfatte dalle azioni di questo turno e non ancora in "checklistGiaSpuntata".
 - "nextOptions": da 4 a 8 azioni plausibili come prossimo passo nello stato attuale, massimo 8 parole ciascuna, con scelte corrette e 1-2 subottimali non contrassegnate; non ripetere azioni già eseguite né quelle generiche (ossigeno, accesso venoso, monitoraggio, ECG, emogas, RX, ecografia, laboratorio).
+- "caso.stages", se presente, elenca gli stati che il docente ha preparato per questo paziente: sono solo il suo piano. Non portarci il paziente di tua iniziativa, ma quando la cronologia dice che il docente ha portato il paziente a uno stato, prosegui da lì.
+- Se è presente "ventilatore", il paziente è ventilato con quelle impostazioni: l'evoluzione ne tiene conto con effetti fisiologicamente coerenti su SpO₂, etCO₂, frequenza respiratoria, emogas, emodinamica e quadro clinico (es. FiO₂ e PEEP sull'ossigenazione; supporto, volume corrente e frequenza su ventilazione e PaCO₂; PEEP o pressioni elevate su ritorno venoso e pressione arteriosa; volumi o pressioni eccessive su barotrauma; intolleranza, perdite o asincronia in NIV). Impostazioni inadeguate peggiorano il quadro, impostazioni corrette lo migliorano in tempi plausibili. Nella narrazione descrivi ciò che il team osserva, senza giudicare le impostazioni.
 - Tutti i testi in italiano. ${guidelinesFor(data.setting)}
 
 ${CATALOG_RULE}`;
@@ -194,6 +216,7 @@ ${CATALOG_RULE}`;
   const input = JSON.stringify({
     ...(data.setting === "territorio" ? { contesto: "intervento preospedaliero con ambulanza medicalizzata" } : {}),
     caso: data.clinicalCase,
+    ...(data.ventilator ? { ventilatore: describeVentilator(data.ventilator) } : {}),
     checklistGiaSpuntata: data.checklistDone,
     ...(data.directive ? { indicazioneDocente: data.directive } : {}),
     parametriAttuali: data.vitals,
@@ -208,6 +231,80 @@ ${CATALOG_RULE}`;
       instructions,
       input,
       schema: turnResultSchema,
+    });
+    return { ok: true, data: result };
+  } catch (err) {
+    return { ok: false, error: friendlyError(err) };
+  }
+}
+
+const SETTING_TEXT: Record<StartInput["setting"], string> = {
+  "pronto-soccorso": "DEA/Pronto Soccorso ospedaliero",
+  territorio: "intervento sul territorio con ambulanza medicalizzata",
+};
+
+/** L'assistente compila o corregge la bozza di un caso manuale seguendo le richieste del docente. */
+export async function assistCase(data: CaseAssistInput): Promise<ApiResult<CaseAssistResult>> {
+  const instructions = `Sei un docente esperto di medicina d'emergenza-urgenza che aiuta un collega a scrivere un caso clinico per una simulazione con specializzandi. Ricevi la bozza attuale del caso (anche vuota o parziale), la conversazione precedente e la nuova richiesta del docente. Restituisci la bozza completa aggiornata e una breve risposta, tutto in italiano.
+
+Come lavorare:
+- Esegui la richiesta del docente. Conserva identici i campi già compilati che la richiesta non riguarda: non riscrivere, accorciare o riordinare ciò che il docente ha scritto.
+- Compila in modo coerente i campi ancora vuoti; se la bozza è vuota scrivi l'intero caso. Dopo una modifica, riallinea solo ciò che diventerebbe incoerente (es. parametri, esame obiettivo, emogas).
+- "reply": 1-3 frasi che dicono cosa hai scritto o cambiato. Se la richiesta è una domanda, rispondi in "reply" e restituisci la bozza invariata. Se la richiesta è ambigua, fai la scelta clinicamente più ragionevole e dichiarala.
+- "stages": gli stati successivi a quello iniziale. Conserva quelli già presenti se la richiesta non li riguarda; aggiungili, cambiali o toglili solo quando il docente lo chiede. Il caso stesso è lo stato iniziale e non va ripetuto tra gli stati.
+- Il paziente può essere pediatrico se il docente lo chiede.
+- I limiti sul numero di voci valgono per ciò che scrivi tu: non tagliare le liste già scritte dal docente.
+
+Regole sugli stati:
+${STAGE_RULES}
+
+Regole sui campi del caso:
+${CASE_FIELD_RULES}
+${CASE_STYLE_RULES} ${guidelinesFor(data.setting)}
+
+${CATALOG_RULE}`;
+
+  const input = JSON.stringify({
+    contesto: SETTING_TEXT[data.setting],
+    bozzaAttuale: data.clinicalCase,
+    conversazione: data.messages,
+    richiestaDelDocente: data.request,
+  });
+
+  try {
+    const result = await generateStructured({
+      name: "case_assistant",
+      instructions,
+      input,
+      schema: caseAssistResultSchema,
+    });
+    return { ok: true, data: result };
+  } catch (err) {
+    return { ok: false, error: friendlyError(err) };
+  }
+}
+
+/** Scrive un solo stato del caso a partire dalla frase del docente. */
+export async function draftStage(data: StageDraftInput): Promise<ApiResult<StageDraft>> {
+  const instructions = `Sei un docente esperto di medicina d'emergenza-urgenza. Ricevi un caso clinico per una simulazione, con gli stati già preparati, e la descrizione di un nuovo stato del paziente scritta dal docente. Scrivi quel solo stato, in italiano, fisiologicamente coerente con il caso e con l'evoluzione descritta.
+
+Regole:
+${STAGE_RULES}
+- Parti dallo stato iniziale del caso, o dall'ultimo stato già presente se la richiesta ne è la continuazione, e cambia solo ciò che l'evoluzione descritta giustifica.
+- Non inventare dosaggi né esiti di trattamenti non citati nella richiesta. ${guidelinesFor(data.setting)}`;
+
+  const input = JSON.stringify({
+    contesto: SETTING_TEXT[data.setting],
+    caso: data.clinicalCase,
+    nuovoStatoRichiesto: data.request,
+  });
+
+  try {
+    const result = await generateStructured({
+      name: "case_stage",
+      instructions,
+      input,
+      schema: stageDraftSchema,
     });
     return { ok: true, data: result };
   } catch (err) {

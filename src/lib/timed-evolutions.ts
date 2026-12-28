@@ -13,6 +13,25 @@ export interface TimedEvolution {
   course: TimedCourse;
   note: string;
   status: TimedStatus;
+  /** Se presente, allo scadere si applica questo stato preparato dal docente al posto di un andamento. */
+  stage?: { id: string; name: string };
+}
+
+/** Evoluzioni a tempo già previste dagli stati del caso. */
+export function timedStages(
+  stages: readonly { id: string; name: string; afterMinutes: number | null }[],
+): TimedEvolution[] {
+  return stages
+    .filter((stage): stage is typeof stage & { afterMinutes: number } => stage.afterMinutes !== null)
+    .map((stage, index) => ({
+      id: index + 1,
+      atSeconds: Math.round(stage.afterMinutes) * 60,
+      course: "stabile" as const,
+      note: "",
+      status: "programmata" as const,
+      stage: { id: stage.id, name: stage.name || "Stato senza nome" },
+    }))
+    .sort((a, b) => a.atSeconds - b.atSeconds || a.id - b.id);
 }
 
 export const TIMED_MINUTES_MAX = 180;

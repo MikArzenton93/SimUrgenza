@@ -68,6 +68,7 @@ export function CaseTimer({ sim }: { sim: Simulation }) {
           {timer.items.map((item) => {
             const waiting = item.status === "in-attesa";
             const open = item.status === "programmata" || waiting;
+            const label = item.stage ? `Stato «${item.stage.name}»` : COURSE_LABEL[item.course];
             return (
               <li
                 key={item.id}
@@ -79,7 +80,7 @@ export function CaseTimer({ sim }: { sim: Simulation }) {
                   <p className={item.status === "applicata" ? "text-muted-foreground" : "text-foreground"}>
                     <span className="font-mono tabular-nums">{formatClock(item.atSeconds)}</span>
                     {" · "}
-                    <span className="font-medium">{COURSE_LABEL[item.course]}</span>
+                    <span className="font-medium">{label}</span>
                     <span className="text-xs text-muted-foreground"> · {STATUS_LABEL[item.status]}</span>
                   </p>
                   {item.note ? <p className="truncate text-xs text-muted-foreground">{item.note}</p> : null}
@@ -94,7 +95,7 @@ export function CaseTimer({ sim }: { sim: Simulation }) {
                       variant={waiting ? "default" : "outline"}
                       disabled={timer.blocked}
                       onClick={() => timer.applyNow(item.id)}
-                      aria-label={`Applica ora: ${COURSE_LABEL[item.course]} a ${formatClock(item.atSeconds)}`}
+                      aria-label={`Applica ora: ${label} a ${formatClock(item.atSeconds)}`}
                     >
                       Applica ora
                     </Button>
@@ -104,7 +105,7 @@ export function CaseTimer({ sim }: { sim: Simulation }) {
                       size="sm"
                       variant="ghost"
                       onClick={() => timer.remove(item.id)}
-                      aria-label={`Togli: ${COURSE_LABEL[item.course]} a ${formatClock(item.atSeconds)}`}
+                      aria-label={`Togli: ${label} a ${formatClock(item.atSeconds)}`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </Button>

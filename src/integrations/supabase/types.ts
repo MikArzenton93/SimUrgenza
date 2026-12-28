@@ -165,6 +165,7 @@ export type Database = {
           code: string
           created_at: string
           host_token_hash: string
+          trainee_input: Json | null
           updated_at: string
           version: number
           view: Json | null
@@ -174,6 +175,7 @@ export type Database = {
           code: string
           created_at?: string
           host_token_hash: string
+          trainee_input?: Json | null
           updated_at?: string
           version?: number
           view?: Json | null
@@ -182,6 +184,7 @@ export type Database = {
           code?: string
           created_at?: string
           host_token_hash?: string
+          trainee_input?: Json | null
           updated_at?: string
           version?: number
           view?: Json | null

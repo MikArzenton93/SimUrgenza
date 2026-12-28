@@ -1,29 +1,47 @@
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { ArrowLeft, Loader2, Play, Save, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { newStageId, stageFromDraft } from "@/lib/case-stages";
+import { assistCaseDraft, draftCaseStage } from "@/lib/simulation.functions";
 import {
   PHYSICAL_EXAM_LABEL,
   PHYSICAL_EXAM_STEPS,
+  STAGES_MAX,
+  type AssistantMessage,
   type ClinicalCase,
   type PatientSex,
   type Setting,
-  type Vitals,
 } from "@/lib/simulation";
+import { CaseAssistant } from "./case-assistant";
+import {
+  AUTO_TEXTAREA,
+  StageEditor,
+  VITAL_INPUTS,
+  formToStage,
+  parseNumber,
+  stageToForm,
+  vitalsFromText,
+  vitalsToText,
+  type NumericVital,
+  type StageForm,
+} from "./stage-editor";
 
-type NumericVital = Exclude<keyof Vitals, "rhythm">;
-
-const VITAL_INPUTS: { key: NumericVital; label: string; unit: string }[] = [
-  { key: "heartRate", label: "FC", unit: "bpm" },
-  { key: "systolic", label: "PA sistolica", unit: "mmHg" },
-  { key: "diastolic", label: "PA diastolica", unit: "mmHg" },
-  { key: "spo2", label: "SpO₂", unit: "%" },
-  { key: "respiratoryRate", label: "FR", unit: "atti/min" },
-  { key: "etco2", label: "etCO₂", unit: "mmHg" },
-  { key: "temperature", label: "Temperatura", unit: "°C" },
-  { key: "gcs", label: "GCS", unit: "/15" },
-];
+function listsOf(source: ClinicalCase): Record<ListField, string> {
+  return {
+    laboratoryResults: source.laboratoryResults.join("\n"),
+    bloodGasResults: source.bloodGasResults.join("\n"),
+    checklist: source.checklist.join("\n"),
+    quickOptions: source.quickOptions.join("\n"),
+    objectives: source.objectives.join("\n"),
+    criticalActions: source.criticalActions.join("\n"),
+    idealCourse: source.idealCourse.join("\n"),
+  };
+}
 
 type ListField =
   | "laboratoryResults"
@@ -43,8 +61,6 @@ const LIST_INPUTS: { key: ListField; label: string; placeholder: string }[] = [
   { key: "criticalActions", label: "Azioni critiche", placeholder: "Controllo dell'emorragia" },
   { key: "idealCourse", label: "Condotta ideale", placeholder: "Valutazione XABCDE" },
 ];
-
-const AUTO_TEXTAREA = "min-h-0 resize-none overflow-hidden [field-sizing:content] px-2 py-1.5 text-sm";
 
 function toLines(text: string): string[] {
   return text
@@ -94,49 +110,24 @@ export function ManualCaseForm({
   const [draft, setDraft] = useState(initial);
   const [setting, setSetting] = useState(initialSetting);
   const [age, setAge] = useState(String(initial.patientAge));
-  const [vitals, setVitals] = useState<Record<NumericVital, string>>(() => ({
-    heartRate: String(initial.vitals.heartRate),
-    systolic: String(initial.vitals.systolic),
-    diastolic: String(initial.vitals.diastolic),
-    spo2: String(initial.vitals.spo2),
-    respiratoryRate: String(initial.vitals.respiratoryRate),
-    etco2: String(initial.vitals.etco2),
-    temperature: String(initial.vitals.temperature),
-    gcs: String(initial.vitals.gcs),
-  }));
-  const [lists, setLists] = useState<Record<ListField, string>>(() => ({
-    laboratoryResults: initial.laboratoryResults.join("\n"),
-    bloodGasResults: initial.bloodGasResults.join("\n"),
-    checklist: initial.checklist.join("\n"),
-    quickOptions: initial.quickOptions.join("\n"),
-    objectives: initial.objectives.join("\n"),
-    criticalActions: initial.criticalActions.join("\n"),
-    idealCourse: initial.idealCourse.join("\n"),
-  }));
+  const [vitals, setVitals] = useState<Record<NumericVital, string>>(() => vitalsToText(initial.vitals));
+  const [lists, setLists] = useState<Record<ListField, string>>(() => listsOf(initial));
+  const [stages, setStages] = useState<StageForm[]>(() => (initial.stages ?? []).map(stageToForm));
+  const [messages, setMessages] = useState<AssistantMessage[]>([]);
+  const [undo, setUndo] = useState<ClinicalCase | null>(null);
+  const assist = useServerFn(assistCaseDraft);
+  const draftStage = useServerFn(draftCaseStage);
 
   const complete = draft.title.trim().length > 0 && draft.presentation.trim().length > 0;
 
   function build(): ClinicalCase {
-    const number = (text: string, fallback: number) => {
-      const value = Number(text.replace(",", "."));
-      return text.trim() !== "" && Number.isFinite(value) ? value : fallback;
-    };
+    const caseVitals = vitalsFromText(vitals, draft.vitals.rhythm, draft.vitals);
     return {
       ...draft,
       title: draft.title.trim(),
       patientName: draft.patientName.trim() || "Paziente",
-      patientAge: number(age, initial.patientAge),
-      vitals: {
-        rhythm: draft.vitals.rhythm.trim() || "Ritmo sinusale",
-        heartRate: number(vitals.heartRate, initial.vitals.heartRate),
-        systolic: number(vitals.systolic, initial.vitals.systolic),
-        diastolic: number(vitals.diastolic, initial.vitals.diastolic),
-        spo2: number(vitals.spo2, initial.vitals.spo2),
-        respiratoryRate: number(vitals.respiratoryRate, initial.vitals.respiratoryRate),
-        etco2: number(vitals.etco2, initial.vitals.etco2),
-        temperature: number(vitals.temperature, initial.vitals.temperature),
-        gcs: number(vitals.gcs, initial.vitals.gcs),
-      },
+      patientAge: parseNumber(age, draft.patientAge),
+      vitals: caseVitals,
       laboratoryResults: toLines(lists.laboratoryResults),
       bloodGasResults: toLines(lists.bloodGasResults),
       checklist: toLines(lists.checklist),
@@ -144,7 +135,73 @@ export function ManualCaseForm({
       objectives: toLines(lists.objectives),
       criticalActions: toLines(lists.criticalActions),
       idealCourse: toLines(lists.idealCourse),
+      stages: stages.map((stage) => formToStage(stage, caseVitals)),
     };
+  }
+
+  /** Sostituisce tutta la bozza: lo usano l'assistente e il suo annullamento. */
+  function load(source: ClinicalCase) {
+    setDraft(source);
+    setAge(String(source.patientAge));
+    setVitals(vitalsToText(source.vitals));
+    setLists(listsOf(source));
+    setStages((source.stages ?? []).map(stageToForm));
+  }
+
+  const assistMutation = useMutation({
+    mutationFn: (request: string) =>
+      assist({ data: { setting, clinicalCase: build(), messages: messages.slice(-10), request } }),
+    onError: () => toast.error("Non riesco a contattare l'assistente. Controlla la connessione e riprova."),
+  });
+
+  function askAssistant(request: string, done: () => void) {
+    assistMutation.mutate(request, {
+      onSuccess: (result) => {
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
+        const current = build();
+        const ids: { id: string }[] = [];
+        const nextStages = result.data.case.stages.map((stage, index) => {
+          const id = current.stages?.[index]?.id ?? newStageId(ids);
+          ids.push({ id });
+          return stageFromDraft(stage, id);
+        });
+        setUndo(current);
+        load({ ...result.data.case, stages: nextStages });
+        setMessages((list) =>
+          [
+            ...list,
+            { role: "docente" as const, text: request.slice(0, 2000) },
+            { role: "assistente" as const, text: result.data.reply.slice(0, 2000) },
+          ].slice(-12),
+        );
+        done();
+      },
+    });
+  }
+
+  const stageMutation = useMutation({
+    mutationFn: (request: string) => draftStage({ data: { setting, clinicalCase: build(), request } }),
+    onError: () => toast.error("Non riesco a scrivere lo stato. Controlla la connessione e riprova."),
+  });
+
+  function draftNewStage(request: string, done: () => void) {
+    stageMutation.mutate(request, {
+      onSuccess: (result) => {
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
+        setStages((list) =>
+          list.length >= STAGES_MAX
+            ? list
+            : [...list, stageToForm(stageFromDraft(result.data, newStageId(list)))],
+        );
+        done();
+      },
+    });
   }
 
   const choice = (active: boolean) =>
@@ -161,6 +218,18 @@ export function ManualCaseForm({
           Indietro
         </Button>
       </div>
+
+      <CaseAssistant
+        messages={messages}
+        pending={assistMutation.isPending}
+        canUndo={undo !== null}
+        onSend={askAssistant}
+        onUndo={() => {
+          if (!undo) return;
+          load(undo);
+          setUndo(null);
+        }}
+      />
 
       <section className="space-y-3">
         <Field label="Titolo del caso (solo docente) *">
@@ -290,6 +359,18 @@ export function ManualCaseForm({
           ))}
         </div>
       </section>
+
+      <StageEditor
+        stages={stages}
+        onChange={setStages}
+        baseline={() => {
+          const caseVitals = vitalsFromText(vitals, draft.vitals.rhythm, draft.vitals);
+          const last = stages[stages.length - 1];
+          return last ? formToStage(last, caseVitals).vitals : caseVitals;
+        }}
+        drafting={stageMutation.isPending}
+        onDraft={draftNewStage}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="lg" disabled={!complete || pending} onClick={() => onStart(build(), setting)}>

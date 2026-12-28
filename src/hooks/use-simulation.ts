@@ -32,6 +32,19 @@ import {
 } from "@/lib/trainee-view";
 import { LIBRARY_SOUND_ITEMS } from "@/lib/sound-library";
 import { useSessionPublisher } from "@/hooks/use-session";
+import { applyStage as applyStageToCase, stageHistory } from "@/lib/case-stages";
+import {
+  clampVentilatorSettings,
+  defaultVentilatorSettings,
+  sameVentilatorSettings,
+  ventilatorTurn,
+  type VentSupport,
+  type VentilatorSettings,
+  type VentilatorState,
+} from "@/lib/ventilator";
+
+/** Ventilatore sul pannello docente: `pending` segnala impostazioni non ancora applicate al paziente. */
+export type InstructorVentilator = VentilatorState & { shown: boolean; pending: boolean; fromTrainees: boolean };
 
 export type Phase = "setup" | "running" | "debrief";
 
@@ -69,6 +82,8 @@ export function useSimulation() {
   const [caseOptions, setCaseOptions] = useState<string[]>([]);
   const [readyExams, setReadyExams] = useState<ReadyExam[]>([]);
   const [autoShowExams, setAutoShowExams] = useState(false);
+  const [ventilator, setVentilator] = useState<InstructorVentilator | null>(null);
+  const [currentStageId, setCurrentStageId] = useState<string | null>(null);
   const nextId = useRef(1);
   // Stato più recente per i risultati che arrivano mentre il docente continua a lavorare.
   const latest = useRef({ caseData, media, revealed, autoShowExams, checklistDone });
@@ -90,8 +105,10 @@ export function useSimulation() {
       monitorBeep,
       debrief,
       debriefShared,
+      ventilator,
     });
   }, [
+    ventilator,
     phase,
     caseData,
     vitals,
@@ -126,6 +143,8 @@ export function useSimulation() {
     setChecklistSent([]);
     setCaseOptions([]);
     setReadyExams([]);
+    setVentilator(null);
+    setCurrentStageId(null);
   }
 
   function beginCase(data: ClinicalCase, input: StartInput) {
@@ -206,6 +225,7 @@ export function useSimulation() {
           ...(turn.directive ? { directive: turn.directive } : {}),
           checklistDone,
           totalMinutes,
+          ...(ventilator ? { ventilator: { support: ventilator.support, settings: ventilator.settings } } : {}),
         },
       });
     },
@@ -299,6 +319,53 @@ export function useSimulation() {
     },
     onError: () => toast.error("Non riesco a generare il debriefing. Riprova."),
   });
+
+  /** Porta il paziente in uno stato preparato dal docente, senza chiamare l'IA. */
+  function applyStage(stageId: string): boolean {
+    const stage = caseData?.stages?.find((item) => item.id === stageId);
+    if (!caseData || !stage) return false;
+    const applied = applyStageToCase({ caseData, revealed }, stage);
+    setCaseData(applied.caseData);
+    setVitals(applied.vitals);
+    setRevealed(applied.revealed);
+    if (applied.bloodGasChanged) setReadyExams((list) => list.filter((exam) => exam.kind !== "emogas"));
+    setCurrentStageId(stage.id);
+    setHistory((h) => [...h, stageHistory(stage)]);
+    setEvents((e) => [
+      ...e,
+      { id: nextId.current++, type: "stato", name: stage.name, narrative: stage.description },
+    ]);
+    return true;
+  }
+
+  function startVentilator(support: VentSupport) {
+    setVentilator({
+      support,
+      settings: defaultVentilatorSettings(support),
+      shown: false,
+      pending: true,
+      fromTrainees: false,
+    });
+  }
+
+  function changeVentilator(settings: VentilatorSettings, fromTrainees: boolean) {
+    setVentilator((current) => {
+      if (!current) return current;
+      const next = clampVentilatorSettings(current.support, settings);
+      if (sameVentilatorSettings(current.settings, next)) return current;
+      return { ...current, settings: next, pending: true, fromTrainees };
+    });
+  }
+
+  /** Fa evolvere il paziente secondo le impostazioni correnti del ventilatore. */
+  function applyVentilator() {
+    if (!ventilator) return;
+    advanceMutation.mutate(ventilatorTurn(ventilator), {
+      onSuccess: (result) => {
+        if (result.ok) setVentilator((current) => (current ? { ...current, pending: false, fromTrainees: false } : current));
+      },
+    });
+  }
 
   function reset() {
     setPhase("setup");
@@ -490,6 +557,15 @@ export function useSimulation() {
     updateExam,
     showReadyExam,
     dismissReadyExam,
+    currentStageId,
+    applyStage,
+    ventilator,
+    startVentilator,
+    changeVentilator,
+    applyVentilator,
+    setVentilatorShown: (shown: boolean) =>
+      setVentilator((current) => (current ? { ...current, shown } : current)),
+    stopVentilator: () => setVentilator(null),
   };
 }
 

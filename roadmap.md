@@ -17,8 +17,10 @@
 - [x] Raccolta pubblica dei casi a cartelle: aggiunta con accesso, tetto di 500 casi, eliminazione solo dall'amministratore; regole verificate senza accesso, aggiunta ed eliminazione con accesso da provare dal titolare.
 - [x] Distribuire i dieci casi di esempio nelle cartelle della raccolta.
 
-## Idee (il ventilatore attende la decisione del titolare)
+## Idee
 
-- [ ] Ventilatore per NIV / paziente intubato (idea del 2026-12-28): schermata che il docente attiva sui dispositivi dei simulanti solo quando serve; i simulanti modificano le impostazioni (primo input vero dei partecipanti); l'evoluzione del caso tiene conto di modalità, FiO2, PEEP, pressione di supporto, frequenza e volume, con effetti coerenti su SpO2, etCO2, emogas e quadro clinico. Da definire: parametri per NIV e per intubato, limiti di sicurezza degli input, come il docente vede e registra le modifiche in linea temporale e debriefing.
+- [x] Ventilatore per NIV / paziente intubato, prima versione: acceso e mostrato dal docente, impostazioni modificabili dai simulanti (modalità, FiO₂, PEEP, pressione, FR, volume corrente) entro limiti di sicurezza, evoluzione del paziente quando il docente lo decide; prova nel browser con docente e simulante superata. Da decidere con il titolare dopo la prova: valori misurati sul ventilatore (pressione di picco, volume espirato), allarmi, registrazione in cronologia anche delle modifiche non applicate.
+- [x] Stati del caso nei casi manuali, applicabili a mano o dal timer, e assistente IA che compila la bozza: 108 test e prova nel browser superati.
+- [ ] Trigger basati sulle azioni dei simulanti (evoluzione se fanno o non fanno una certa cosa entro un tempo): in attesa delle risposte del titolare.
 - [x] Varietà dei casi generati: vincoli sorteggiati dall'app (area clinica, età, sesso, contesto, presentazione, comorbidità, fattore complicante, risorsa mancante, evoluzione attesa) più elenco degli ultimi 12 casi del dispositivo da non ripetere; 92 test e prova nel browser superati.
 - [x] Timer del caso con evoluzioni a tempo: avvio, pausa e azzeramento dal docente, evoluzioni programmate che partono da sole o dopo conferma; prova nel browser superata.

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isLitflUrl } from "./media-sources";
 import { AUDIO_EXTENSIONS } from "./session-rules";
 import { traineeViewSchema } from "./trainee-view";
+import { ventilatorSettingsSchema } from "./ventilator";
 import {
   createSession,
   createSoundUpload,
@@ -11,6 +12,8 @@ import {
   deleteSound,
   publishView,
   readView,
+  readTraineeVentilator,
+  saveTraineeVentilator,
 } from "./session.server";
 
 const codeSchema = z
@@ -55,3 +58,14 @@ export const searchLitflPage = createServerFn({ method: "POST" })
     z.object({ url: z.string().max(500).refine(isLitflUrl) }).parse(d),
   )
   .handler(async ({ data }) => findLitflImages(data.url));
+
+/** I simulanti inviano le impostazioni del ventilatore: accettate solo mentre il docente lo mostra. */
+export const submitVentilatorSettings = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z.object({ code: codeSchema, settings: ventilatorSettingsSchema }).parse(d),
+  )
+  .handler(async ({ data }) => saveTraineeVentilator(data.code, data.settings));
+
+export const getTraineeVentilator = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => hostSchema.parse(d))
+  .handler(async ({ data }) => readTraineeVentilator(data.code, data.hostToken));

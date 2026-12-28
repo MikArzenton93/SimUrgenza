@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ClipboardList, MessageSquare, Stethoscope } from "lucide-react";
+import { ClipboardList, Layers, MessageSquare, Stethoscope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Condition } from "@/lib/simulation";
@@ -90,6 +90,29 @@ export function Timeline({
               <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
                 {event.text}
               </p>
+            </article>
+          );
+        }
+        if (event.type === "stato") {
+          const key = revealKey.narrative(event.id);
+          return (
+            <article key={event.id} className="rounded-xl border border-primary/30 bg-card p-4">
+              <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <Layers className="h-3.5 w-3.5" aria-hidden />
+                Stato applicato dal docente · {event.name || "senza nome"}
+              </div>
+              {event.narrative.trim() ? (
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">{event.narrative}</p>
+                  <RevealToggle
+                    shown={revealed.includes(key)}
+                    label={`descrizione dello stato ${event.name}`}
+                    onChange={(show) => onReveal([key], show)}
+                  />
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Parametri ed esame obiettivo aggiornati.</p>
+              )}
             </article>
           );
         }

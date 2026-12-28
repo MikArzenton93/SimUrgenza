@@ -10,6 +10,9 @@ Tutte le modifiche rilevanti di SimUrgenza sono documentate in questo file.
 - I dieci casi di esempio sono ora distribuiti nelle cartelle della raccolta.
 - Varietà dei casi generati: l'app sorteggia i vincoli del caso (area clinica, età, contesto, presentazione, comorbidità, fattore complicante, risorsa mancante, evoluzione attesa) e chiede al modello di non ripetere gli ultimi casi generati sul dispositivo.
 - Timer del caso con evoluzioni a tempo programmate dal docente, automatiche o con conferma.
+- Stati del caso nei casi manuali: oltre allo stato iniziale il docente prepara stati successivi (parametri, esame obiettivo, emogas, descrizione) e li applica con un tocco o li lega al timer; si salvano insieme al caso.
+- Assistente IA nella scrittura del caso manuale: una conversazione che compila o corregge la bozza, stati compresi, con annullamento dell'ultima modifica; un singolo stato si può far scrivere da una frase.
+- Ventilatore (prima versione): il docente lo accende per NIV o paziente intubato e decide se mostrarlo; i simulanti cambiano modalità e impostazioni dal loro dispositivo, entro limiti di sicurezza; il paziente evolve tenendone conto quando il docente lo decide.
 
 ## [1.0.0] - 2026-12-27
 

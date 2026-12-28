@@ -14,6 +14,7 @@ import { describeSource } from "@/lib/media-sources";
 import { PHYSICAL_EXAM_LABEL, PHYSICAL_EXAM_STEPS } from "@/lib/simulation";
 import { MEDIA_KIND_LABEL, orderResults, type FeedItem, type TraineeView } from "@/lib/trainee-view";
 import { DebriefView } from "./debrief";
+import { VentilatorPanel } from "./ventilator-panel";
 import { VitalsMonitor } from "./vitals-monitor";
 
 const FEED_LABEL: Record<FeedItem["kind"], string> = {
@@ -142,6 +143,7 @@ export function TraineeScreen({ view, code }: { view: TraineeView; code: string 
             Monitor non collegato: T+{view.minutes} min.
           </section>
         )}
+        {view.ventilator ? <VentilatorPanel ventilator={view.ventilator} code={code} /> : null}
         <div className={examSteps.length > 0 || view.sound ? "grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]" : ""}>
         <div className="space-y-4">
           {examSteps.length > 0 ? (

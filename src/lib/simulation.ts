@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EXAM_CATALOG_IDS } from "./exam-catalog";
 import { recentCasesSchema } from "./case-variety";
+import { ventilatorStateSchema } from "./ventilator";
 
 export const patientSexSchema = z.enum(["Maschio", "Femmina"]);
 export type PatientSex = z.infer<typeof patientSexSchema>;
@@ -113,6 +114,32 @@ export const clinicalCaseSchema = z.object({
   criticalActions: z.array(z.string()),
 });
 
+/** Stato successivo del caso scritto dall'IA: stessi campi di uno stato, senza identificativo. */
+export const stageDraftSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+  /** Minuti di timer dopo i quali lo stato scatta da solo; null se lo applica solo il docente. */
+  afterMinutes: z.number().nullable(),
+  vitals: vitalsSchema,
+  physicalExam: physicalExamSchema,
+  bloodGasResults: z.array(z.string()).max(8),
+});
+export type StageDraft = z.infer<typeof stageDraftSchema>;
+
+export const STAGES_MAX = 8;
+
+/** Stato del caso preparato dal docente (es. intermedio, avanzato): lo applica lui o il timer. */
+export const caseStageSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().max(120),
+  description: z.string().max(3000),
+  afterMinutes: z.number().min(1).max(180).nullable().default(null),
+  vitals: vitalsSchema,
+  physicalExam: physicalExamSchema.default(EMPTY_PHYSICAL_EXAM),
+  bloodGasResults: z.array(z.string().max(300)).max(12).default([]),
+});
+export type CaseStage = z.infer<typeof caseStageSchema>;
+
 // I casi già aperti possono contenere la dicitura precedente.
 // I casi aperti prima dell'introduzione dell'etCO₂ restano utilizzabili.
 const vitalsInputSchema = vitalsSchema.extend({
@@ -129,6 +156,40 @@ const clinicalCaseInputSchema = clinicalCaseSchema.extend({
   checklist: z.array(z.string()).default([]),
   quickOptions: z.array(z.string()).default([]),
   examMedia: z.array(z.string()).default([]),
+  // Gli stati esistono solo nei casi preparati dal docente: i casi generati e quelli vecchi non ne hanno.
+  stages: z.array(caseStageSchema).max(STAGES_MAX).default([]),
+});
+
+/** Bozza che l'assistente restituisce al docente: stessi campi del caso, limiti larghi per non tagliare ciò che ha scritto. */
+export const assistedCaseSchema = clinicalCaseSchema.extend({
+  checklist: z.array(z.string()).max(15),
+  quickOptions: z.array(z.string()).max(15),
+  laboratoryResults: z.array(z.string()).max(30),
+  bloodGasResults: z.array(z.string()).max(10),
+  stages: z.array(stageDraftSchema).max(6),
+});
+export const caseAssistResultSchema = z.object({ reply: z.string(), case: assistedCaseSchema });
+export type CaseAssistResult = z.infer<typeof caseAssistResultSchema>;
+
+const assistantMessageSchema = z.object({
+  role: z.enum(["docente", "assistente"]),
+  text: z.string().max(2000),
+});
+export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
+
+export const ASSIST_REQUEST_MAX = 1500;
+
+export const caseAssistInputSchema = z.object({
+  setting: settingSchema,
+  clinicalCase: clinicalCaseInputSchema,
+  messages: z.array(assistantMessageSchema).max(12).default([]),
+  request: z.string().trim().min(2).max(ASSIST_REQUEST_MAX),
+});
+
+export const stageDraftInputSchema = z.object({
+  setting: settingSchema,
+  clinicalCase: clinicalCaseInputSchema,
+  request: z.string().trim().min(2).max(ASSIST_REQUEST_MAX),
 });
 
 export const conditionSchema = z.enum([
@@ -186,6 +247,8 @@ export const advanceInputSchema = z.object({
   /** Voci della checklist già spuntate (indici). */
   checklistDone: z.array(z.number()).max(20).default([]),
   totalMinutes: z.number(),
+  /** Ventilatore attivo sul paziente: l'evoluzione tiene conto delle impostazioni. */
+  ventilator: ventilatorStateSchema.optional(),
 });
 
 export const debriefInputSchema = z.object({
@@ -199,7 +262,9 @@ export type Difficulty = z.infer<typeof difficultySchema>;
 export type Setting = z.infer<typeof settingSchema>;
 export type StartInput = z.infer<typeof startInputSchema>;
 export type Vitals = z.infer<typeof vitalsSchema>;
-export type ClinicalCase = z.infer<typeof clinicalCaseSchema>;
+export type ClinicalCase = z.infer<typeof clinicalCaseSchema> & { stages?: CaseStage[] };
+export type CaseAssistInput = z.infer<typeof caseAssistInputSchema>;
+export type StageDraftInput = z.infer<typeof stageDraftInputSchema>;
 export type Condition = z.infer<typeof conditionSchema>;
 export type TurnResult = z.infer<typeof turnResultSchema>;
 export type TurnHistory = z.infer<typeof turnHistorySchema>;
@@ -245,7 +310,7 @@ export function emptyCase(): ClinicalCase {
 export function parseStoredCase(value: unknown): ClinicalCase | null {
   const parsed = clinicalCaseInputSchema.safeParse(value);
   if (!parsed.success) return null;
-  const data = parsed.data;
+  const { stages, ...data } = parsed.data;
   const catalogIds: readonly string[] = EXAM_CATALOG_IDS;
   return {
     ...data,
@@ -254,6 +319,8 @@ export function parseStoredCase(value: unknown): ClinicalCase | null {
       catalogIds.includes(id),
     ),
     vitals: { ...data.vitals, etco2: data.vitals.etco2 ?? 38 },
+    // Un caso senza stati torna identico a come è stato salvato.
+    ...(stages.length > 0 ? { stages } : {}),
   };
 }
 

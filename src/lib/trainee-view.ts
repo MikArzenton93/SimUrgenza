@@ -2,6 +2,7 @@ import { z } from "zod";
 import { buildEcgTrace } from "./ecg-trace";
 import { buildPlethTrace } from "./monitor-waves";
 import { sessionSoundPath } from "./session-rules";
+import { ventilatorStateSchema, type VentilatorState } from "./ventilator";
 import {
   debriefSchema,
   formatPatientSex,
@@ -52,7 +53,9 @@ export type SimEvent =
       minutesElapsed: number;
       instructorNote: string;
     }
-  | { id: number; type: "messaggio"; text: string };
+  | { id: number; type: "messaggio"; text: string }
+  /** Stato preparato dal docente e applicato al paziente: il nome resta riservato. */
+  | { id: number; type: "stato"; name: string; narrative: string };
 
 export interface MediaItem {
   id: string;
@@ -119,6 +122,8 @@ export interface SessionState {
   monitorBeep: boolean;
   debrief: Debrief | null;
   debriefShared: boolean;
+  /** Ventilatore acceso dal docente; i simulanti lo vedono solo se `shown`. */
+  ventilator?: (VentilatorState & { shown: boolean }) | null;
 }
 
 export const feedItemSchema = z.object({
@@ -170,6 +175,8 @@ export const traineeViewSchema = z.object({
     })
     .nullable(),
   monitorBeep: z.boolean(),
+  /** Presente solo mentre il docente mostra il ventilatore: i simulanti possono cambiarne le impostazioni. */
+  ventilator: ventilatorStateSchema.nullable().default(null),
   debrief: z
     .object({
       title: z.string().max(300),
@@ -230,6 +237,9 @@ export function buildTraineeView(state: SessionState): TraineeView {
         const findingKey = revealKey.finding(event.id, index);
         available.set(findingKey, { key: findingKey, kind: "reperto", text: finding });
       });
+    } else if (event.type === "stato") {
+      const key = revealKey.narrative(event.id);
+      if (event.narrative.trim()) available.set(key, { key, kind: "evoluzione", text: event.narrative });
     } else if (event.type === "messaggio") {
       const key = revealKey.message(event.id);
       available.set(key, { key, kind: "messaggio", text: event.text });
@@ -311,6 +321,10 @@ export function buildTraineeView(state: SessionState): TraineeView {
           }
         : null,
     monitorBeep: state.monitorBeep && visible.has("heartRate"),
+    ventilator:
+      state.ventilator?.shown
+        ? { support: state.ventilator.support, settings: state.ventilator.settings }
+        : null,
     debrief:
       state.debrief && state.debriefShared
         ? {
