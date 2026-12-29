@@ -1,4 +1,4 @@
-import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
+import { streamResponse, GatewayError, PaymentRequiredError } from "@lovable.dev/ai-gateway";
 import type { z } from "zod";
 import { z as zod } from "zod";
 import {
@@ -22,6 +22,7 @@ import {
 import { EXAM_CATALOG } from "./exam-catalog";
 import { describeVentilator } from "./ventilator";
 import { drawCaseFrame, varietyRequest, VARIETY_RULE } from "./case-variety";
+import { GeminiFallbackError, generateWithGemini } from "./gemini-fallback.server";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -35,15 +36,74 @@ function guidelinesFor(setting: StartInput["setting"] | undefined): string {
   return setting === "territorio" ? `${GUIDELINES} ${PREHOSPITAL_GUIDELINES}` : GUIDELINES;
 }
 
-async function generateStructured<S extends zod.ZodType>(options: {
+type StructuredOptions<S extends zod.ZodType> = {
   name: string;
   instructions: string;
   input: string;
   schema: S;
-}): Promise<z.infer<S>> {
+};
+
+/** Motivi per cui il gateway non ha servito la richiesta e la riserva può subentrare. */
+type FallbackReason = "payment_required" | "rate_limited";
+
+/** La riserva gratuita è fallita dopo che il gateway aveva rifiutato la richiesta per `reason`. */
+class FallbackFailedError extends Error {
+  constructor(
+    readonly reason: FallbackReason,
+    readonly failure: GeminiFallbackError["failure"],
+  ) {
+    super(`Fallback failed (${failure}) after gateway ${reason}`);
+    this.name = "FallbackFailedError";
+  }
+}
+
+function fallbackReason(err: unknown): FallbackReason | null {
+  if (!(err instanceof GatewayError)) return null;
+  return err.code === "payment_required" || err.code === "rate_limited" ? err.code : null;
+}
+
+/**
+ * Prova il gateway Lovable; solo se rifiuta per crediti esauriti o troppe richieste, e
+ * `GEMINI_API_KEY` è configurata, ripete la stessa richiesta una volta sul modello gratuito.
+ */
+async function generateStructured<S extends zod.ZodType>(
+  options: StructuredOptions<S>,
+): Promise<{ data: z.infer<S>; fallback: boolean }> {
   const jsonSchema = zod.toJSONSchema(options.schema) as Record<string, unknown>;
   delete jsonSchema["$schema"];
 
+  try {
+    // Interruttore di prova, solo lato server: simula i crediti esauriti senza chiamare il gateway.
+    if (process.env["AI_FALLBACK_TEST"] === "1") {
+      throw new PaymentRequiredError("Simulated: credits exhausted");
+    }
+    return { data: await generateWithGateway(options, jsonSchema), fallback: false };
+  } catch (err) {
+    const reason = fallbackReason(err);
+    const apiKey = process.env["GEMINI_API_KEY"];
+    if (!reason || !apiKey) throw err;
+    try {
+      const data = await generateWithGemini({
+        apiKey,
+        instructions: options.instructions,
+        input: options.input,
+        jsonSchema,
+        schema: options.schema,
+      });
+      return { data, fallback: true };
+    } catch (fallbackErr) {
+      if (fallbackErr instanceof GeminiFallbackError) {
+        throw new FallbackFailedError(reason, fallbackErr.failure);
+      }
+      throw fallbackErr;
+    }
+  }
+}
+
+async function generateWithGateway<S extends zod.ZodType>(
+  options: StructuredOptions<S>,
+  jsonSchema: Record<string, unknown>,
+): Promise<z.infer<S>> {
   const stream = await streamResponse({
     model: MODEL,
     instructions: options.instructions,
@@ -82,7 +142,25 @@ async function generateStructured<S extends zod.ZodType>(options: {
   return options.schema.parse(JSON.parse(text));
 }
 
+function fallbackFailedMessage(err: FallbackFailedError): string {
+  const gateway =
+    err.reason === "payment_required"
+      ? "I crediti per l'intelligenza artificiale sono esauriti"
+      : "Il servizio principale ha ricevuto troppe richieste";
+  switch (err.failure) {
+    case "quota":
+      return `${gateway} e anche la quota gratuita del modello di riserva (richieste al minuto o al giorno) è esaurita. Attendi un minuto e riprova; se non basta, la quota giornaliera si rinnova il mattino seguente, oppure ricarica i crediti.`;
+    case "key":
+      return `${gateway} e la chiave del modello di riserva non è valida o non è abilitata: controllala nei segreti del progetto.`;
+    case "blocked":
+      return `${gateway} e il modello di riserva ha bloccato il contenuto con i suoi filtri di sicurezza. Riformula e riprova.`;
+    default:
+      return `${gateway} e il modello di riserva non è disponibile al momento. Riprova tra poco.`;
+  }
+}
+
 function friendlyError(err: unknown): string {
+  if (err instanceof FallbackFailedError) return fallbackFailedMessage(err);
   if (err instanceof GatewayError) {
     switch (err.code) {
       case "configuration_error":
@@ -178,7 +256,7 @@ ${CATALOG_RULE}`;
       input,
       schema: clinicalCaseSchema,
     });
-    return { ok: true, data: result };
+    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -232,7 +310,7 @@ ${CATALOG_RULE}`;
       input,
       schema: turnResultSchema,
     });
-    return { ok: true, data: result };
+    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -278,7 +356,7 @@ ${CATALOG_RULE}`;
       input,
       schema: caseAssistResultSchema,
     });
-    return { ok: true, data: result };
+    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -306,7 +384,7 @@ ${STAGE_RULES}
       input,
       schema: stageDraftSchema,
     });
-    return { ok: true, data: result };
+    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -339,7 +417,7 @@ Regole:
       input,
       schema: debriefSchema,
     });
-    return { ok: true, data: result };
+    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }

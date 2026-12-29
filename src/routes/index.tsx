@@ -23,6 +23,7 @@ import { ExamControl } from "@/components/simulation/exam-control";
 import { ReadyExams } from "@/components/simulation/ready-exams";
 import { InstructorPanel } from "@/components/simulation/instructor-panel";
 import { DebriefView } from "@/components/simulation/debrief";
+import { FallbackNotice } from "@/components/simulation/fallback-notice";
 import { useSimulation, type Simulation } from "@/hooks/use-simulation";
 import { formatPatientSex } from "@/lib/simulation";
 
@@ -63,6 +64,8 @@ function Index() {
   }
   if (sim.phase === "debrief" && sim.debrief && sim.caseData) {
     return (
+      <>
+        {sim.fallbackUsed ? <FallbackNotice className="mx-auto mt-4 max-w-3xl" /> : null}
       <DebriefView
         debrief={sim.debrief}
         title={sim.caseData.title}
@@ -74,6 +77,7 @@ function Index() {
           onRestart: sim.reset,
         }}
       />
+      </>
     );
   }
   return <RunningSimulation sim={sim} />;
@@ -162,6 +166,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
       </header>
 
       <main className="mx-auto max-w-[1600px] px-4 py-6">
+        {sim.fallbackUsed ? <FallbackNotice className="mb-4" /> : null}
         {sim.conclusion ? (
           <div
             className={`mb-6 flex flex-wrap items-center gap-3 rounded-xl border p-4 ${

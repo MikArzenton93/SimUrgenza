@@ -324,7 +324,12 @@ export function parseStoredCase(value: unknown): ClinicalCase | null {
   };
 }
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: string };
+/** `fallback` segnala al solo docente che ha risposto il modello gratuito di riserva. */
+export type ApiResult<T> = { ok: true; data: T; fallback?: true } | { ok: false; error: string };
+
+/** Avviso per il docente dopo una generazione con il modello di riserva; mai inviato ai simulanti. */
+export const FALLBACK_NOTICE =
+  "Generato con modello gratuito di riserva (crediti IA esauriti): verifica il contenuto prima di mostrarlo ai simulanti.";
 
 /** Classificazione dei parametri vitali per il monitor (soglie didattiche per adulti). */
 export type VitalKey =

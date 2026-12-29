@@ -18,6 +18,7 @@ import {
   type Setting,
 } from "@/lib/simulation";
 import { CaseAssistant } from "./case-assistant";
+import { FallbackNotice } from "./fallback-notice";
 import {
   AUTO_TEXTAREA,
   StageEditor,
@@ -115,6 +116,7 @@ export function ManualCaseForm({
   const [stages, setStages] = useState<StageForm[]>(() => (initial.stages ?? []).map(stageToForm));
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [undo, setUndo] = useState<ClinicalCase | null>(null);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
   const assist = useServerFn(assistCaseDraft);
   const draftStage = useServerFn(draftCaseStage);
 
@@ -161,6 +163,7 @@ export function ManualCaseForm({
           toast.error(result.error);
           return;
         }
+        if (result.fallback) setFallbackUsed(true);
         const current = build();
         const ids: { id: string }[] = [];
         const nextStages = result.data.case.stages.map((stage, index) => {
@@ -194,6 +197,7 @@ export function ManualCaseForm({
           toast.error(result.error);
           return;
         }
+        if (result.fallback) setFallbackUsed(true);
         setStages((list) =>
           list.length >= STAGES_MAX
             ? list
@@ -230,6 +234,7 @@ export function ManualCaseForm({
           setUndo(null);
         }}
       />
+      {fallbackUsed ? <FallbackNotice /> : null}
 
       <section className="space-y-3">
         <Field label="Titolo del caso (solo docente) *">

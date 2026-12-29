@@ -66,6 +66,8 @@ export function useSimulation() {
   const [totalMinutes, setTotalMinutes] = useState(0);
   const [debrief, setDebrief] = useState<Debrief | null>(null);
   const [conclusion, setConclusion] = useState<{ reason: string; deceased: boolean } | null>(null);
+  // Vero se in questo caso ha risposto almeno una volta il modello di riserva: resta sul dispositivo del docente.
+  const [fallbackUsed, setFallbackUsed] = useState(false);
 
   // Ciò che i simulanti vedono: nulla finché il docente non lo rivela.
   const [revealed, setRevealed] = useState<string[]>([]);
@@ -128,6 +130,7 @@ export function useSimulation() {
   const session = useSessionPublisher(view);
 
   function clearCaseState() {
+    setFallbackUsed(false);
     setHistory([]);
     setTotalMinutes(0);
     setDebrief(null);
@@ -208,6 +211,7 @@ export function useSimulation() {
       setSavedId(null);
       rememberGeneratedCase(result.data);
       beginCase(result.data, input);
+      if (result.fallback) setFallbackUsed(true);
     },
     onError: () => toast.error("Non riesco a generare il caso. Controlla la connessione e riprova."),
   });
@@ -234,6 +238,7 @@ export function useSimulation() {
         toast.error(result.error);
         return;
       }
+      if (result.fallback) setFallbackUsed(true);
       const turn = result.data;
       const action = composed.action;
       const minute = totalMinutes + Math.round(turn.minutesElapsed);
@@ -312,6 +317,7 @@ export function useSimulation() {
         toast.error(result.error);
         return;
       }
+      if (result.fallback) setFallbackUsed(true);
       setDebrief(result.data);
       setPlaying(null);
       setMonitorBeep(false);
@@ -499,6 +505,7 @@ export function useSimulation() {
 
   return {
     phase,
+    fallbackUsed,
     config,
     caseData,
     vitals,
