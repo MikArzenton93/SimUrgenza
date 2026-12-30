@@ -92,6 +92,36 @@ bun run build   # build di produzione
 
 L'applicazione usa Lovable Cloud e Lovable AI Gateway. Conserva le credenziali nell'ambiente o nelle impostazioni dei segreti di Lovable; non inserire valori segreti o file `.env` nel repository.
 
+## Modello di riserva e prove senza crediti Lovable
+
+Il gateway Lovable resta la via principale. Solo gli errori `payment_required` e `rate_limited` attivano la riserva facoltativa `gemini-3.5-flash-lite` tramite l'API ufficiale Google. Salva `GEMINI_API_KEY` in Impostazioni progetto → Segreti oppure nell'ambiente locale del server: non viene mai inviata al browser. Senza la chiave resta il comportamento precedente.
+
+Entrambi i servizi ricevono gli stessi prompt e lo stesso schema JSON; ogni risposta accettata è verificata con lo schema zod originale. Gemini viene ritentato una sola volta soltanto per una risposta non valida. Gli errori di quota non vengono ripetuti automaticamente; il messaggio distingue il problema principale da quota o indisponibilità della riserva. L'avviso della riserva è visibile solo al docente, mai nei dati dei simulanti o del caso salvato.
+
+Google attualmente rifiuta lo schema completo dell’assistente del caso manuale perché troppo complesso. La riserva lo segnala senza togliere i vincoli; gli altri quattro tipi di generazione hanno superato la prova reale. Un adattamento richiede la scelta del titolare.
+
+Prove automatiche senza chiamare alcun servizio:
+
+```sh
+bun run test --maxWorkers=2
+```
+
+Con `GEMINI_API_KEY` già configurata in modo sicuro nell'ambiente locale, avvia la prova nell'app senza chiamare il gateway:
+
+```sh
+AI_FALLBACK_TEST=1 bun run dev
+```
+
+Genera un caso o usa l'assistente del caso manuale. Poi arresta il processo e avvia normalmente `bun run dev` per ripristinare la via principale. L'interruttore è ignorato in produzione e non è impostabile dal browser o dall'indirizzo.
+
+La prova facoltativa completa chiama Gemini reale, non il gateway Lovable:
+
+```sh
+RUN_GEMINI_LIVE_TEST=1 bun run test src/test/ai-fallback-live.test.ts --maxWorkers=2
+```
+
+Le prove reali consumano quota Google. Un modello disponibile gratuitamente non obbliga un progetto Google a usare il piano gratuito: verifica il piano in [Google AI Studio](https://aistudio.google.com/) e non abilitare la fatturazione se vuoi chiamate soltanto gratuite. Non si può garantire disponibilità quando quota o capacità sono esaurite. La [pagina prezzi Google](https://aistudio.google.com/docs/pricing) indica che i contenuti del piano gratuito possono essere usati per migliorare i prodotti: usa casi fittizi, non dati identificabili di pazienti. Le quote sono condivise per progetto e consultabili in [AI Studio](https://aistudio.google.com/docs/rate-limits).
+
 ## Collaborare
 
 Usa soltanto simulazioni con pazienti fittizi, conserva l'attribuzione dei materiali e non introdurre indirizzi di immagini o affermazioni cliniche non verificati. Le modifiche alle regole della simulazione, alla visibilità per i simulanti o al controllo degli accessi devono includere test automatici mirati.

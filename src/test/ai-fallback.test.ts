@@ -91,6 +91,15 @@ describe("riserva quando il gateway rifiuta la richiesta", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("spiega il rifiuto dello schema senza togliere i vincoli originali", async () => {
+    streamResponse.mockRejectedValue(new PaymentRequiredError("no credits"));
+    fetchMock.mockResolvedValue(gemini({ error: { message: "Too many states" } }, 400));
+    const result = await draftStage(input);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("non supporta lo schema JSON rigido");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("quando il gateway risponde non segnala la riserva", async () => {
     streamResponse.mockResolvedValue(
       (async function* () {

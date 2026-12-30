@@ -74,7 +74,7 @@ async function generateStructured<S extends zod.ZodType>(
 
   try {
     // Interruttore di prova, solo lato server: simula i crediti esauriti senza chiamare il gateway.
-    if (process.env["AI_FALLBACK_TEST"] === "1") {
+    if (import.meta.env.DEV && process.env["AI_FALLBACK_TEST"] === "1") {
       throw new PaymentRequiredError("Simulated: credits exhausted");
     }
     return { data: await generateWithGateway(options, jsonSchema), fallback: false };
@@ -149,7 +149,9 @@ function fallbackFailedMessage(err: FallbackFailedError): string {
       : "Il servizio principale ha ricevuto troppe richieste";
   switch (err.failure) {
     case "quota":
-      return `${gateway} e anche la quota gratuita del modello di riserva (richieste al minuto o al giorno) è esaurita. Attendi un minuto e riprova; se non basta, la quota giornaliera si rinnova il mattino seguente, oppure ricarica i crediti.`;
+      return `${gateway} e anche la quota gratuita del modello di riserva (richieste al minuto o al giorno) è esaurita. Attendi un minuto e riprova; se non basta, controlla il rinnovo della quota giornaliera in Google AI Studio, oppure ricarica i crediti.`;
+    case "schema":
+      return `${gateway} e il modello di riserva non supporta lo schema JSON rigido di questa richiesta. Non è stata accettata alcuna risposta: ricarica i crediti per usare il servizio principale.`;
     case "key":
       return `${gateway} e la chiave del modello di riserva non è valida o non è abilitata: controllala nei segreti del progetto.`;
     case "blocked":

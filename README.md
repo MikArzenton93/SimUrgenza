@@ -92,6 +92,36 @@ bun run build   # production build
 
 The application uses Lovable Cloud and the Lovable AI Gateway. Keep credentials in the environment or in Lovable's secret settings; never commit secret values or `.env` files.
 
+## AI fallback and tests without Lovable credits
+
+Lovable Gateway remains the primary provider. Only `payment_required` and `rate_limited` trigger the optional reserve model, `gemini-3.5-flash-lite`, via Google's official API. Store `GEMINI_API_KEY` in Project Settings → Secrets, or provide it in the local server environment. No key is sent to the browser. Without the key, the previous behavior is unchanged.
+
+Both providers receive the same prompts and JSON schema, and every accepted result is validated with the original zod schema. Gemini is retried once only when its output fails validation. Quota errors are not automatically replayed; the app distinguishes the primary failure from the reserve quota or availability failure. A reserve result shows an instructor-only notice, never included in the trainee view or saved clinical data.
+
+Google currently rejects the manual-case assistant’s full schema as too complex. Its fallback reports this explicitly instead of removing constraints; the other four generation types have passed live checks. A compatibility change requires the owner’s approval.
+
+Run the offline tests with no provider calls:
+
+```sh
+bun run test --maxWorkers=2
+```
+
+With `GEMINI_API_KEY` already set securely in your local environment, test the app without calling Lovable Gateway:
+
+```sh
+AI_FALLBACK_TEST=1 bun run dev
+```
+
+Generate a case or ask the manual-case assistant. Stop this process and run `bun run dev` normally to restore the primary path. This switch is ignored in production and is not a browser/query-string setting.
+
+The opt-in integration test calls real Gemini, not Lovable Gateway:
+
+```sh
+RUN_GEMINI_LIVE_TEST=1 bun run test src/test/ai-fallback-live.test.ts --maxWorkers=2
+```
+
+These live checks consume Google's quota. A model with free-tier pricing does not force a Google project to use the free tier: check your project tier in [Google AI Studio](https://aistudio.google.com/) and keep billing disabled if you require free-only calls. Free availability is not guaranteed; quotas and capacity can both prevent generation. Google's [pricing page](https://aistudio.google.com/docs/pricing) states that free-tier content may be used to improve its products: use fictional cases, not identifiable patient data. Rate limits are project-wide and shown in [AI Studio](https://aistudio.google.com/docs/rate-limits).
+
 ## Contributing
 
 Keep simulations fictional, preserve media attribution, and do not introduce unverified image URLs or clinical claims. Changes to simulation rules, trainee visibility or access control should include focused automated tests.

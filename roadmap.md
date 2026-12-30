@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Riserva Gemini per crediti Lovable esauriti o limite richieste: schema rigido, segreto, avviso docente, prove automatiche e reali senza crediti, documentazione.
+
 - [x] Mostrare l’account del creatore dei casi pubblici solo all’amministratore: 79 test superati, prova nel browser con il titolare e un visitatore completata; caso temporaneo rimosso.
 
 - [x] Convertire i dieci PDF caricati in casi clinici utilizzabili, conservando autori e attribuzioni.

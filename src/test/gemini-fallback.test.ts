@@ -63,15 +63,24 @@ describe("modello di riserva", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it("se lo schema è rifiutato come vincolo lo passa nelle istruzioni e valida comunque", async () => {
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(reply({ error: { message: "Unsupported schema keyword" } }, 400))
-      .mockResolvedValueOnce(reply({ title: "Caso", minutes: 3 }));
-    await expect(run(fetchImpl)).resolves.toEqual({ title: "Caso", minutes: 3 });
-    const sent = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
-    expect(sent.generationConfig.responseJsonSchema).toBeUndefined();
-    expect(sent.systemInstruction.parts[0].text).toContain('"minutes"');
+  it("non indebolisce lo schema né riprova se il servizio lo rifiuta", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => reply({ error: { message: "Unsupported schema keyword" } }, 400));
+    await expect(run(fetchImpl)).rejects.toMatchObject({ failure: "schema" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("non riprova una risposta bloccata dai filtri", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ candidates: [{ finishReason: "SAFETY" }] })));
+    await expect(run(fetchImpl)).rejects.toMatchObject({ failure: "blocked" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("non accetta una risposta incompleta anche se il JSON è valido", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ candidates: [{
+      finishReason: "MAX_TOKENS", content: { parts: [{ text: JSON.stringify({ title: "Caso", minutes: 3 }) }] },
+    }] })));
+    await expect(run(fetchImpl)).rejects.toBeInstanceOf(z.ZodError);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it("un errore di rete diventa un errore della riserva", async () => {

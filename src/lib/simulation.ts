@@ -329,7 +329,7 @@ export type ApiResult<T> = { ok: true; data: T; fallback?: true } | { ok: false;
 
 /** Avviso per il docente dopo una generazione con il modello di riserva; mai inviato ai simulanti. */
 export const FALLBACK_NOTICE =
-  "Generato con modello gratuito di riserva (crediti IA esauriti): verifica il contenuto prima di mostrarlo ai simulanti.";
+  "Generato con modello gratuito di riserva (crediti IA esauriti o troppe richieste): verifica il contenuto prima di mostrarlo ai simulanti.";
 
 /** Classificazione dei parametri vitali per il monitor (soglie didattiche per adulti). */
 export type VitalKey =

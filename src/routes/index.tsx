@@ -66,17 +66,17 @@ function Index() {
     return (
       <>
         {sim.fallbackUsed ? <FallbackNotice className="mx-auto mt-4 max-w-3xl" /> : null}
-      <DebriefView
-        debrief={sim.debrief}
-        title={sim.caseData.title}
-        idealCourse={sim.caseData.idealCourse}
-        totalMinutes={sim.totalMinutes}
-        instructor={{
-          shared: sim.debriefShared,
-          onShare: sim.setDebriefShared,
-          onRestart: sim.reset,
-        }}
-      />
+        <DebriefView
+          debrief={sim.debrief}
+          title={sim.caseData.title}
+          idealCourse={sim.caseData.idealCourse}
+          totalMinutes={sim.totalMinutes}
+          instructor={{
+            shared: sim.debriefShared,
+            onShare: sim.setDebriefShared,
+            onRestart: sim.reset,
+          }}
+        />
       </>
     );
   }
