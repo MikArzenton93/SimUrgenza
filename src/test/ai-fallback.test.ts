@@ -29,6 +29,7 @@ describe("riserva quando il gateway rifiuta la richiesta", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
     vi.stubEnv("GEMINI_API_KEY", "prova");
+    vi.stubEnv("AI_FALLBACK_TEST", "");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => {

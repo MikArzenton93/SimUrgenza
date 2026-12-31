@@ -98,7 +98,7 @@ Il gateway Lovable resta la via principale. Solo gli errori `payment_required` e
 
 Entrambi i servizi ricevono gli stessi prompt e lo stesso schema JSON; ogni risposta accettata è verificata con lo schema zod originale. Gemini viene ritentato una sola volta soltanto per una risposta non valida. Gli errori di quota non vengono ripetuti automaticamente; il messaggio distingue il problema principale da quota o indisponibilità della riserva. L'avviso della riserva è visibile solo al docente, mai nei dati dei simulanti o del caso salvato.
 
-Google attualmente rifiuta lo schema completo dell’assistente del caso manuale perché troppo complesso. La riserva lo segnala senza togliere i vincoli; gli altri quattro tipi di generazione hanno superato la prova reale. Un adattamento richiede la scelta del titolare.
+Google attualmente rifiuta lo schema completo dell’assistente del caso manuale perché troppo complesso. La riserva lo segnala senza togliere i vincoli; gli altri quattro tipi di generazione hanno superato la prova reale. Il titolare ha scelto di conservare lo schema identico e accettare questo errore invece di semplificarlo.
 
 Prove automatiche senza chiamare alcun servizio:
 

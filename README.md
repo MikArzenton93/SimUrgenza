@@ -98,7 +98,7 @@ Lovable Gateway remains the primary provider. Only `payment_required` and `rate_
 
 Both providers receive the same prompts and JSON schema, and every accepted result is validated with the original zod schema. Gemini is retried once only when its output fails validation. Quota errors are not automatically replayed; the app distinguishes the primary failure from the reserve quota or availability failure. A reserve result shows an instructor-only notice, never included in the trainee view or saved clinical data.
 
-Google currently rejects the manual-case assistant’s full schema as too complex. Its fallback reports this explicitly instead of removing constraints; the other four generation types have passed live checks. A compatibility change requires the owner’s approval.
+Google currently rejects the manual-case assistant’s full schema as too complex. Its fallback reports this explicitly instead of removing constraints; the other four generation types have passed live checks. The owner chose to preserve the exact schema and accept this error rather than simplify it.
 
 Run the offline tests with no provider calls:
 
