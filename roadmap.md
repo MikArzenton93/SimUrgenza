@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Ricerca unica: ECG LITFL e POCUS verificati live, RX/TC con ricerca esterna Radiopaedia e inserimento manuale attribuito; 133 test superati, titolo neutro verificato sui simulanti.
+- [ ] Anteprime RX/TC automatiche da Radiopaedia: attendono un accesso autorizzato alla Content API; non aggirare le protezioni del sito.
+
 - [x] Riserva Gemini per crediti Lovable esauriti o limite richieste: schema integrale, chiave segreta, avviso docente verificato nel browser, prove reali per caso/evoluzione/stato/debriefing e gestione rifiuto schema assistente. Il titolare ha confermato di mantenere lo schema identico e accettare il rifiuto Google dell’assistente.
 
 - [x] Mostrare l’account del creatore dei casi pubblici solo all’amministratore: 79 test superati, prova nel browser con il titolare e un visitatore completata; caso temporaneo rimosso.

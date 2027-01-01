@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SaveCaseButton } from "@/components/simulation/save-case-button";
 import { MediaControl } from "@/components/simulation/media-control";
-import { UltrasoundSearch } from "@/components/simulation/ultrasound-search";
+import { ClinicalImageSearch } from "@/components/simulation/clinical-image-search";
 import { LabControl } from "@/components/simulation/lab-control";
 import { MonitorControl } from "@/components/simulation/monitor-control";
 import { RevealToggle } from "@/components/simulation/reveal-toggle";
@@ -28,6 +28,10 @@ import { useSimulation, type Simulation } from "@/hooks/use-simulation";
 import { formatPatientSex } from "@/lib/simulation";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { imageQuery?: string; imageKind?: string } => ({
+    ...(typeof search["imageQuery"] === "string" ? { imageQuery: search["imageQuery"] } : {}),
+    ...(typeof search["imageKind"] === "string" ? { imageKind: search["imageKind"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "SimUrgenza — Simulatore di casi clinici di emergenza-urgenza" },
@@ -233,7 +237,7 @@ function RunningSimulation({ sim }: { sim: Simulation }) {
             <VentilatorControl sim={sim} />
             <LabControl sim={sim} />
             <MediaControl sim={sim} />
-            <UltrasoundSearch sim={sim} />
+            <ClinicalImageSearch sim={sim} />
             <SoundControl sim={sim} />
           </div>
         </div>

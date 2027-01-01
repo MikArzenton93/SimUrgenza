@@ -6,6 +6,8 @@ Tutte le modifiche rilevanti di SimUrgenza sono documentate in questo file.
 
 ### Aggiunto
 
+- Ricerca unica immagini nel pannello docente: ECG live dall’indice diagnosi LITFL e POCUS Atlas invariato; RX/TC con collegamento alla ricerca Radiopaedia e inserimento manuale attribuito. Anteprime automatiche Radiopaedia in attesa di accesso autorizzato alla Content API.
+
 - Riserva IA facoltativa tramite API ufficiale Gemini Flash-Lite su crediti Lovable esauriti o limite richieste: chiave segreta lato server, validazione con lo schema zod originale, avviso riservato al docente e prove locali senza chiamare il gateway.
 
 - Raccolta pubblica dei casi organizzata in cartelle (Trauma, ACC, Pediatrico, Medico, Tossicologico, Ambientale, Altro): chiunque la legge, chi ha fatto l'accesso può aggiungere un caso manuale, con un tetto di 500 casi; solo l'amministratore elimina i casi e aggiunge cartelle.
