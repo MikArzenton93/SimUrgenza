@@ -42,7 +42,7 @@ export function ClinicalImageSearch({ sim }: { sim: Simulation }) {
       <h2 className="flex items-center gap-2 text-sm font-semibold"><Search className="h-4 w-4 text-primary" aria-hidden />Cerca esami e immagini</h2>
       <div role="group" aria-label="Tipo di esame da cercare" className="mt-3 flex flex-wrap gap-2">
         {IMAGE_SEARCH_KINDS.map((item) => <Button key={item} type="button" size="sm" variant={kind === item ? "default" : "outline"}
-          aria-pressed={kind === item} onClick={() => { search.reset(); void navigate({ search: (prev) => ({ ...prev, imageKind: item }), replace: true }); }}>
+          aria-pressed={kind === item} onClick={() => { search.reset(); void navigate({ search: (prev) => ({ ...prev, imageKind: item }), replace: true, resetScroll: false }); }}>
           {MEDIA_KIND_LABEL[item]}</Button>)}
       </div>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -55,7 +55,7 @@ export function ClinicalImageSearch({ sim }: { sim: Simulation }) {
         if (!external && query.trim().length >= 2 && !search.isPending) search.mutate({ query: query.trim(), kind });
       }}>
         <Input aria-label="Cerca esami online" value={query} maxLength={120} placeholder="Es. pericardite, pneumotorace, edema polmonare"
-          onChange={(event) => { void navigate({ search: (prev) => ({ ...prev, imageQuery: event.target.value }), replace: true }); }} />
+          onChange={(event) => { void navigate({ search: (prev) => ({ ...prev, imageQuery: event.target.value }), replace: true, resetScroll: false }); }} />
         {external ? <a href={radiopaediaImageSearchUrl(query, kind)} target="_blank" rel="noreferrer" aria-disabled={query.trim().length < 2}
           onClick={(event) => { if (query.trim().length < 2) event.preventDefault(); }}
           className={`inline-flex items-center gap-1 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground ${query.trim().length < 2 ? "opacity-50" : ""}`}>
