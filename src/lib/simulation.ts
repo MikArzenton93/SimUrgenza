@@ -33,7 +33,11 @@ export function formatPatientSex(value: string): string {
 export const difficultySchema = z.enum(["base", "intermedio", "avanzato"]);
 export const settingSchema = z.enum(["pronto-soccorso", "territorio"]);
 
+/** Risparmio crediti: il docente chiede di far rispondere il modello gratuito. */
+const saverField = { saver: z.boolean().optional() };
+
 export const startInputSchema = z.object({
+  ...saverField,
   difficulty: difficultySchema,
   setting: settingSchema,
   focus: z.string().max(200).optional(),
@@ -180,6 +184,7 @@ export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
 export const ASSIST_REQUEST_MAX = 1500;
 
 export const caseAssistInputSchema = z.object({
+  ...saverField,
   setting: settingSchema,
   clinicalCase: clinicalCaseInputSchema,
   messages: z.array(assistantMessageSchema).max(12).default([]),
@@ -187,6 +192,7 @@ export const caseAssistInputSchema = z.object({
 });
 
 export const stageDraftInputSchema = z.object({
+  ...saverField,
   setting: settingSchema,
   clinicalCase: clinicalCaseInputSchema,
   request: z.string().trim().min(2).max(ASSIST_REQUEST_MAX),
@@ -236,6 +242,7 @@ export const debriefSchema = z.object({
 });
 
 export const advanceInputSchema = z.object({
+  ...saverField,
   /** Scenario: nel preospedaliero valgono anche PHTLS, ITLS e AMLS. */
   setting: settingSchema.optional(),
   clinicalCase: clinicalCaseInputSchema,
@@ -252,6 +259,7 @@ export const advanceInputSchema = z.object({
 });
 
 export const debriefInputSchema = z.object({
+  ...saverField,
   setting: settingSchema.optional(),
   clinicalCase: clinicalCaseInputSchema,
   history: z.array(turnHistorySchema).max(60),
@@ -324,12 +332,23 @@ export function parseStoredCase(value: unknown): ClinicalCase | null {
   };
 }
 
-/** `fallback` segnala al solo docente che ha risposto il modello gratuito di riserva. */
-export type ApiResult<T> = { ok: true; data: T; fallback?: true } | { ok: false; error: string };
+/**
+ * `fallback` segnala al solo docente che ha risposto il modello gratuito; `saverMissed` che il
+ * risparmio crediti era acceso ma la richiesta è passata dai crediti Lovable.
+ */
+export type ApiResult<T> =
+  | { ok: true; data: T; fallback?: true; saverMissed?: true }
+  | { ok: false; error: string };
 
 /** Avviso per il docente dopo una generazione con il modello di riserva; mai inviato ai simulanti. */
 export const FALLBACK_NOTICE =
   "Generato con modello gratuito di riserva (crediti IA esauriti o troppe richieste): verifica il contenuto prima di mostrarlo ai simulanti.";
+
+/** Avvisi del risparmio crediti, solo per il docente. */
+export const SAVER_NOTICE =
+  "Generato con Gemini gratuito (risparmio crediti attivo): verifica il contenuto prima di mostrarlo ai simulanti.";
+export const SAVER_MISSED_NOTICE =
+  "Gemini gratuito non ha potuto rispondere all'ultima richiesta: sono stati usati i crediti Lovable.";
 
 /** Classificazione dei parametri vitali per il monitor (soglie didattiche per adulti). */
 export type VitalKey =

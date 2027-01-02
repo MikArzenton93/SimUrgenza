@@ -22,7 +22,8 @@ import {
 import { EXAM_CATALOG } from "./exam-catalog";
 import { describeVentilator } from "./ventilator";
 import { drawCaseFrame, varietyRequest, VARIETY_RULE } from "./case-variety";
-import { GeminiFallbackError, generateWithGemini } from "./gemini-fallback.server";
+import { GeminiFallbackError, generateWithGemini, type GeminiFailure } from "./gemini-fallback.server";
+import { caseForDebrief, caseForTurn, historyForDebrief, historyForTurn } from "./ai-context";
 
 const MODEL = "openai/gpt-6-astra" as const;
 
@@ -62,35 +63,54 @@ function fallbackReason(err: unknown): FallbackReason | null {
   return err.code === "payment_required" || err.code === "rate_limited" ? err.code : null;
 }
 
+type Generated<T> = { data: T; fallback: boolean; saverMissed: boolean };
+
 /**
  * Prova il gateway Lovable; solo se rifiuta per crediti esauriti o troppe richieste, e
  * `GEMINI_API_KEY` è configurata, ripete la stessa richiesta una volta sul modello gratuito.
+ * Con `saver` (risparmio crediti scelto dal docente) l'ordine si inverte: prima il modello
+ * gratuito, e il gateway solo se quello non riesce a rispondere.
  */
 async function generateStructured<S extends zod.ZodType>(
   options: StructuredOptions<S>,
-): Promise<{ data: z.infer<S>; fallback: boolean }> {
+  saver = false,
+): Promise<Generated<z.infer<S>>> {
   const jsonSchema = zod.toJSONSchema(options.schema) as Record<string, unknown>;
   delete jsonSchema["$schema"];
+  const apiKey = process.env["GEMINI_API_KEY"];
+  const withGemini = (key: string) =>
+    generateWithGemini({
+      apiKey: key,
+      instructions: options.instructions,
+      input: options.input,
+      jsonSchema,
+      schema: options.schema,
+    });
+
+  // Esito del modello gratuito se è già stato provato per primo: non va richiamato una seconda volta.
+  let saverFailure: GeminiFailure | "invalid" | null = null;
+  if (saver && apiKey) {
+    try {
+      return { data: await withGemini(apiKey), fallback: true, saverMissed: false };
+    } catch (err) {
+      if (err instanceof GeminiFallbackError) saverFailure = err.failure;
+      else if (err instanceof zod.ZodError) saverFailure = "invalid";
+      else throw err;
+    }
+  }
 
   try {
     // Interruttore di prova, solo lato server: simula i crediti esauriti senza chiamare il gateway.
     if (import.meta.env.DEV && process.env["AI_FALLBACK_TEST"] === "1") {
       throw new PaymentRequiredError("Simulated: credits exhausted");
     }
-    return { data: await generateWithGateway(options, jsonSchema), fallback: false };
+    return { data: await generateWithGateway(options, jsonSchema), fallback: false, saverMissed: saver };
   } catch (err) {
     const reason = fallbackReason(err);
-    const apiKey = process.env["GEMINI_API_KEY"];
-    if (!reason || !apiKey) throw err;
+    if (!reason || !apiKey || saverFailure === "invalid") throw err;
+    if (saverFailure) throw new FallbackFailedError(reason, saverFailure);
     try {
-      const data = await generateWithGemini({
-        apiKey,
-        instructions: options.instructions,
-        input: options.input,
-        jsonSchema,
-        schema: options.schema,
-      });
-      return { data, fallback: true };
+      return { data: await withGemini(apiKey), fallback: true, saverMissed: false };
     } catch (fallbackErr) {
       if (fallbackErr instanceof GeminiFallbackError) {
         throw new FallbackFailedError(reason, fallbackErr.failure);
@@ -98,6 +118,15 @@ async function generateStructured<S extends zod.ZodType>(
       throw fallbackErr;
     }
   }
+}
+
+function okResult<T>(result: Generated<T>): ApiResult<T> {
+  return {
+    ok: true,
+    data: result.data,
+    ...(result.fallback ? { fallback: true as const } : {}),
+    ...(result.saverMissed ? { saverMissed: true as const } : {}),
+  };
 }
 
 async function generateWithGateway<S extends zod.ZodType>(
@@ -257,8 +286,8 @@ ${CATALOG_RULE}`;
       instructions,
       input,
       schema: clinicalCaseSchema,
-    });
-    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
+    }, data.saver);
+    return okResult(result);
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -295,13 +324,13 @@ ${CATALOG_RULE}`;
 
   const input = JSON.stringify({
     ...(data.setting === "territorio" ? { contesto: "intervento preospedaliero con ambulanza medicalizzata" } : {}),
-    caso: data.clinicalCase,
+    caso: caseForTurn(data.clinicalCase),
     ...(data.ventilator ? { ventilatore: describeVentilator(data.ventilator) } : {}),
     checklistGiaSpuntata: data.checklistDone,
     ...(data.directive ? { indicazioneDocente: data.directive } : {}),
     parametriAttuali: data.vitals,
     minutiTotaliTrascorsi: data.totalMinutes,
-    cronologia: data.history.slice(-15),
+    cronologia: historyForTurn(data.history),
     nuovaAzione: data.action,
   });
 
@@ -311,8 +340,8 @@ ${CATALOG_RULE}`;
       instructions,
       input,
       schema: turnResultSchema,
-    });
-    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
+    }, data.saver);
+    return okResult(result);
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -357,8 +386,8 @@ ${CATALOG_RULE}`;
       instructions,
       input,
       schema: caseAssistResultSchema,
-    });
-    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
+    }, data.saver);
+    return okResult(result);
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -385,8 +414,8 @@ ${STAGE_RULES}
       instructions,
       input,
       schema: stageDraftSchema,
-    });
-    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
+    }, data.saver);
+    return okResult(result);
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }
@@ -407,9 +436,9 @@ Regole:
 
   const input = JSON.stringify({
     ...(data.setting === "territorio" ? { contesto: "intervento preospedaliero con ambulanza medicalizzata" } : {}),
-    caso: data.clinicalCase,
+    caso: caseForDebrief(data.clinicalCase),
     minutiTotali: data.totalMinutes,
-    cronologia: data.history,
+    cronologia: historyForDebrief(data.history),
   });
 
   try {
@@ -418,8 +447,8 @@ Regole:
       instructions,
       input,
       schema: debriefSchema,
-    });
-    return { ok: true, data: result.data, ...(result.fallback ? { fallback: true as const } : {}) };
+    }, data.saver);
+    return okResult(result);
   } catch (err) {
     return { ok: false, error: friendlyError(err) };
   }

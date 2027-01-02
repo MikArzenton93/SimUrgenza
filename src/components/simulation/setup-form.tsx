@@ -10,6 +10,7 @@ import { ManualCaseForm } from "./manual-case-form";
 import { CommunityLibrary } from "./community-library";
 import { PublishCaseDialog } from "./publish-case-dialog";
 import { SignInButtons } from "./sign-in-buttons";
+import { CreditSaverToggle } from "./credit-saver-toggle";
 
 interface Editing {
   initial: ClinicalCase;
@@ -215,6 +216,8 @@ export function SetupForm({
               ))}
             </div>
           </section>
+
+          <CreditSaverToggle />
 
           <Button
             size="lg"

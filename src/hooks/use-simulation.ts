@@ -18,6 +18,7 @@ import type {
 } from "@/lib/simulation";
 import { catalogMediaItem, planExamMaterial, type ReadyExam } from "@/lib/exam-ready";
 import type { ComposedTurn } from "@/lib/quick-actions";
+import { saverRequest } from "@/lib/credit-saver";
 import { readRecentCases, rememberGeneratedCase } from "@/lib/case-variety";
 import { prepareNormalExam, type NormalExamKind } from "@/lib/normal-exams";
 import {
@@ -68,6 +69,12 @@ export function useSimulation() {
   const [conclusion, setConclusion] = useState<{ reason: string; deceased: boolean } | null>(null);
   // Vero se in questo caso ha risposto almeno una volta il modello di riserva: resta sul dispositivo del docente.
   const [fallbackUsed, setFallbackUsed] = useState(false);
+  // Vero se il risparmio crediti era acceso ma l'ultima richiesta ha usato i crediti Lovable.
+  const [saverMissed, setSaverMissed] = useState(false);
+  function noteEngine(result: { fallback?: true; saverMissed?: true }) {
+    if (result.fallback) setFallbackUsed(true);
+    setSaverMissed(result.saverMissed === true);
+  }
 
   // Ciò che i simulanti vedono: nulla finché il docente non lo rivela.
   const [revealed, setRevealed] = useState<string[]>([]);
@@ -131,6 +138,7 @@ export function useSimulation() {
 
   function clearCaseState() {
     setFallbackUsed(false);
+    setSaverMissed(false);
     setHistory([]);
     setTotalMinutes(0);
     setDebrief(null);
@@ -197,7 +205,7 @@ export function useSimulation() {
     mutationFn: async (input: StartInput) => {
       const recent = readRecentCases();
       const [result] = await Promise.all([
-        start({ data: recent.length > 0 ? { ...input, recent } : input }),
+        start({ data: { ...input, ...saverRequest(), ...(recent.length > 0 ? { recent } : {}) } }),
         session.ensure(),
       ]);
       return result;
@@ -211,7 +219,7 @@ export function useSimulation() {
       setSavedId(null);
       rememberGeneratedCase(result.data);
       beginCase(result.data, input);
-      if (result.fallback) setFallbackUsed(true);
+      noteEngine(result);
     },
     onError: () => toast.error("Non riesco a generare il caso. Controlla la connessione e riprova."),
   });
@@ -221,6 +229,7 @@ export function useSimulation() {
       if (!caseData || !vitals) throw new Error("Nessun caso attivo");
       return advance({
         data: {
+          ...saverRequest(),
           ...(config ? { setting: config.setting } : {}),
           clinicalCase: caseData,
           vitals,
@@ -238,7 +247,7 @@ export function useSimulation() {
         toast.error(result.error);
         return;
       }
-      if (result.fallback) setFallbackUsed(true);
+      noteEngine(result);
       const turn = result.data;
       const action = composed.action;
       const minute = totalMinutes + Math.round(turn.minutesElapsed);
@@ -305,6 +314,7 @@ export function useSimulation() {
       if (!caseData) throw new Error("Nessun caso attivo");
       return debriefFn({
         data: {
+          ...saverRequest(),
           ...(config ? { setting: config.setting } : {}),
           clinicalCase: caseData,
           history,
@@ -317,7 +327,7 @@ export function useSimulation() {
         toast.error(result.error);
         return;
       }
-      if (result.fallback) setFallbackUsed(true);
+      noteEngine(result);
       setDebrief(result.data);
       setPlaying(null);
       setMonitorBeep(false);
@@ -506,6 +516,7 @@ export function useSimulation() {
   return {
     phase,
     fallbackUsed,
+    saverMissed,
     config,
     caseData,
     vitals,

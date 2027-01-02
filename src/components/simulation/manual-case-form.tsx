@@ -19,6 +19,8 @@ import {
 } from "@/lib/simulation";
 import { CaseAssistant } from "./case-assistant";
 import { FallbackNotice } from "./fallback-notice";
+import { CreditSaverToggle } from "./credit-saver-toggle";
+import { saverRequest } from "@/lib/credit-saver";
 import {
   AUTO_TEXTAREA,
   StageEditor,
@@ -117,6 +119,11 @@ export function ManualCaseForm({
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [undo, setUndo] = useState<ClinicalCase | null>(null);
   const [fallbackUsed, setFallbackUsed] = useState(false);
+  const [saverMissed, setSaverMissed] = useState(false);
+  function noteEngine(result: { fallback?: true; saverMissed?: true }) {
+    if (result.fallback) setFallbackUsed(true);
+    setSaverMissed(result.saverMissed === true);
+  }
   const assist = useServerFn(assistCaseDraft);
   const draftStage = useServerFn(draftCaseStage);
 
@@ -152,7 +159,7 @@ export function ManualCaseForm({
 
   const assistMutation = useMutation({
     mutationFn: (request: string) =>
-      assist({ data: { setting, clinicalCase: build(), messages: messages.slice(-10), request } }),
+      assist({ data: { ...saverRequest(), setting, clinicalCase: build(), messages: messages.slice(-10), request } }),
     onError: () => toast.error("Non riesco a contattare l'assistente. Controlla la connessione e riprova."),
   });
 
@@ -163,7 +170,7 @@ export function ManualCaseForm({
           toast.error(result.error);
           return;
         }
-        if (result.fallback) setFallbackUsed(true);
+        noteEngine(result);
         const current = build();
         const ids: { id: string }[] = [];
         const nextStages = result.data.case.stages.map((stage, index) => {
@@ -186,7 +193,7 @@ export function ManualCaseForm({
   }
 
   const stageMutation = useMutation({
-    mutationFn: (request: string) => draftStage({ data: { setting, clinicalCase: build(), request } }),
+    mutationFn: (request: string) => draftStage({ data: { ...saverRequest(), setting, clinicalCase: build(), request } }),
     onError: () => toast.error("Non riesco a scrivere lo stato. Controlla la connessione e riprova."),
   });
 
@@ -197,7 +204,7 @@ export function ManualCaseForm({
           toast.error(result.error);
           return;
         }
-        if (result.fallback) setFallbackUsed(true);
+        noteEngine(result);
         setStages((list) =>
           list.length >= STAGES_MAX
             ? list
@@ -234,7 +241,8 @@ export function ManualCaseForm({
           setUndo(null);
         }}
       />
-      {fallbackUsed ? <FallbackNotice /> : null}
+      <CreditSaverToggle compact />
+      <FallbackNotice used={fallbackUsed} missed={saverMissed} />
 
       <section className="space-y-3">
         <Field label="Titolo del caso (solo docente) *">
